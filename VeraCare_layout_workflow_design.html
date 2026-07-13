@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeraCare — Prototype</title>
+<style>
+  :root {
+    --teal-deep: #0F766E;
+    --teal: #14B8A6;
+    --teal-tint: #CCFBF1;
+    --teal-wash: #F0FDFA;
+    --bg: #F8FAFA;
+    --card: #FFFFFF;
+    --border: #E5E9E9;
+    --border-strong: #CBD5D4;
+    --text: #1A2E2C;
+    --text-2: #5B6B69;
+    --text-muted: #9AA6A4;
+    --green: #059669; --green-tint: #D1FAE5; --green-text: #065F46;
+    --amber: #D97706; --amber-tint: #FEF3C7; --amber-text: #92400E;
+    --red: #DC2626; --red-tint: #FEE2E2; --red-text: #991B1B;
+    --info: #0891B2; --info-tint: #CFFAFE; --info-text: #155E75;
+    --violet: #7c3aed;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  h1,h2,h3,h4 { font-weight: 500; color: var(--text); }
+  h1 { font-size: 20px; } h2 { font-size: 16px; } h3 { font-size: 14px; }
+  button { font-family: inherit; font-size: inherit; cursor: pointer; }
+  code { background: var(--teal-wash); padding: 1px 5px; border-radius: 4px; font-size: 12px; color: var(--teal-deep); }
+
+  /* ===== SECTION SWITCHER (top level) ===== */
+  .section-bar { background: var(--teal-deep); color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 100; }
+  .section-bar .brand { font-weight: 500; font-size: 16px; letter-spacing: 0.2px; }
+  .section-bar .brand .leaf { color: var(--teal-tint); }
+  .section-tabs { display: flex; gap: 8px; margin-left: 8px; }
+  .section-tab { background: rgba(255,255,255,0.12); border: none; color: #d7f5f0; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; }
+  .section-tab:hover { background: rgba(255,255,255,0.2); }
+  .section-tab.active { background: #fff; color: var(--teal-deep); }
+  .section-bar .tag { margin-left: auto; font-size: 11px; color: #a7ded7; }
+
+  /* ===== SCREEN NAV (per section) ===== */
+  .screen-nav { background: #0f2320; color: #cfe8e4; padding: 7px 20px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: sticky; top: 44px; z-index: 99; border-bottom: 1px solid #1c3a35; }
+  .screen-nav strong { color: #eafaf7; font-size: 12px; margin-right: 4px; }
+  .screen-btn { background: transparent; border: 1px solid #2c4d48; color: #b6d8d2; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+  .screen-btn:hover { background: #16332e; }
+  .screen-btn.active { background: var(--teal); border-color: var(--teal); color: #06403a; font-weight: 500; }
+  .screen-nav .whoami { margin-left: auto; font-size: 11px; color: #7fb3ab; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fade 0.15s ease; }
+  @keyframes fade { from {opacity:0; transform:translateY(4px);} to {opacity:1; transform:none;} }
+
+  /* ===== SHARED UI ===== */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 12px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .card-title { font-weight: 500; font-size: 18px; }
+  .card-sub { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+  .section-title { font-weight: 500; font-size: 14px; margin-bottom: 12px; }
+  .section-sub { color: var(--text-2); font-size: 13px; margin: -8px 0 14px; }
+
+  .wf-note { background: var(--amber-tint); border: 1px solid #FCD34D; border-radius: 8px; padding: 12px 14px; margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: #78350F; line-height: 1.55; }
+  .wf-note .ic { flex-shrink: 0; color: #b45309; font-size: 15px; margin-top: 1px; }
+  .wf-note b { font-weight: 500; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius); font-size: 14px; font-weight: 500; border: 1px solid var(--border-strong); background: #fff; color: var(--text); }
+  .btn:hover { background: var(--bg); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--teal-deep); color: #fff; border-color: var(--teal-deep); }
+  .btn-primary:hover { background: #0c5d56; }
+  .btn-primary:disabled:hover { background: var(--teal-deep); }
+  .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-success:hover { background: #047857; }
+  .btn-ai { background: var(--violet); color: #fff; border-color: var(--violet); }
+  .btn-ai:hover { background: #6d28d9; }
+  .btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-back { background: none; border: none; color: var(--text-2); font-size: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; margin-bottom: 12px; }
+  .btn-back:hover { color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--text-2); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid #f1f5f4; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 500; display: inline-block; }
+  .pill-rn { background: #DBEAFE; color: #1E40AF; }
+  .pill-ain { background: var(--teal-tint); color: var(--teal-deep); }
+  .pill-cnm { background: #E0E7FF; color: #3730A3; }
+  .pill-physio { background: #FCE7F3; color: #9D174B; }
+  .pill-admin { background: #F1F5F9; color: #475569; }
+  .pill-active { background: var(--green-tint); color: var(--green-text); }
+  .pill-inactive { background: var(--red-tint); color: var(--red-text); }
+  .pill-alert { background: var(--red-tint); color: var(--red-text); }
+  .pill-warn { background: var(--amber-tint); color: var(--amber-text); }
+  .pill-arrived { background: var(--green-tint); color: var(--green-text); }
+  .pill-profile { background: #F1F5F9; color: #475569; }
+
+  .toggle { position: relative; width: 38px; height: 22px; background: var(--border-strong); border-radius: 999px; border: none; cursor: pointer; transition: background .15s; flex-shrink: 0; }
+  .toggle.on { background: var(--green); }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: left .15s; }
+  .toggle.on::after { left: 18px; }
+
+  .field { margin-bottom: 14px; }
+  .field-label { font-size: 13px; color: var(--text-2); margin-bottom: 5px; display: block; font-weight: 500; }
+  .field-label .req { color: var(--red); margin-left: 2px; }
+  .priority-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:1px; }
+  .priority-dot.critical { background: var(--red); }
+  .priority-dot.important { background: var(--amber); }
+  .priority-dot.personal { background: var(--text-muted); }
+  .input { width: 100%; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 14px; background: #fff; color: var(--text); }
+  .input:focus { outline: 2px solid var(--teal-tint); outline-offset: -1px; border-color: var(--teal); }
+  textarea.input { min-height: 68px; resize: vertical; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: transparent; border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--text); }
+  .chip:hover { background: var(--bg); }
+  .chip.on { background: var(--teal-deep); color: #fff; border-color: var(--teal-deep); }
+
+  .list-row { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid #f1f5f4; cursor: pointer; }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:hover { background: var(--bg); margin: 0 -12px; padding: 14px 12px; border-radius: 8px; }
+  .list-row-name { font-weight: 500; font-size: 14px; }
+  .list-row-meta { font-size: 12px; color: var(--text-2); }
+
+  .option-card { border: 1px solid var(--border-strong); background: #fff; border-radius: 10px; padding: 14px 16px; cursor: pointer; margin-bottom: 10px; }
+  .option-card:hover { background: var(--bg); }
+  .option-card.on { border: 2px solid var(--teal); padding: 13px 15px; background: var(--teal-wash); }
+  .option-title { font-weight: 500; font-size: 14px; margin-bottom: 3px; display: flex; align-items: center; gap: 8px; }
+  .option-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+  .option-preview { background: var(--bg); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-top: 12px; line-height: 1.6; }
+  .preview-tag { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
+  .drop-zone { border: 2px dashed var(--border-strong); border-radius: 8px; padding: 24px; text-align: center; color: var(--text-2); font-size: 13px; margin: 12px 0; }
+  .hint { color: var(--text-2); font-size: 12px; margin-top: 8px; }
+  .action-row { display: flex; gap: 10px; margin-top: 16px; }
+  .action-row .btn { flex: 1; padding: 12px; justify-content: center; }
+
+  .cascade-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f4; font-size: 14px; }
+  .cascade-item:last-child { border-bottom: none; }
+  .cascade-item .cic { color: var(--green); font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .cascade-item-title { font-weight: 500; margin-bottom: 2px; }
+  .cascade-item-sub { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+
+  .identity-strip { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: #fff; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--teal-tint); color: var(--teal-deep); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 15px; flex-shrink: 0; }
+  .identity-main { flex: 1; }
+  .identity-name { font-weight: 500; font-size: 17px; }
+  .identity-sub { font-size: 13px; color: var(--text-2); }
+  .identity-alerts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .identity-day { font-size: 12px; color: var(--text-2); padding-left: 12px; border-left: 1px solid var(--border); }
+
+  .bg-form-card { background: linear-gradient(0deg, var(--teal-wash), var(--teal-tint)); border: 1px solid #99E6DC; border-radius: 12px; padding: 20px 22px; margin-bottom: 12px; }
+  .bg-form-title-row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+  .bg-form-icon { width: 40px; height: 40px; background: var(--teal-deep); color: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .bg-form-title { font-weight: 500; font-size: 16px; margin-bottom: 2px; }
+  .bg-form-sub { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+  .progress-track { background: #fff; border-radius: 999px; height: 6px; overflow: hidden; margin: 12px 0 8px; }
+  .progress-bar { background: var(--teal-deep); height: 100%; transition: width .3s; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+  .bg-form-card.unfinished { background: var(--red-tint); border-color: #FCA5A5; }
+  .bg-form-card.unfinished .bg-form-icon, .bg-form-card.unfinished .progress-bar { background: var(--red); }
+  .bg-form-card.done { background: var(--green-tint); border-color: #6EE7B7; }
+  .bg-form-card.done .bg-form-icon, .bg-form-card.done .progress-bar { background: var(--green); }
+
+  .task-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: #fff; }
+  .task-row.locked { background: var(--bg); color: var(--text-muted); }
+  .task-icon-box { width: 32px; height: 32px; border-radius: 8px; background: #F1F5F4; color: var(--text-2); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .task-row.locked .task-icon-box { color: var(--text-muted); }
+  .task-info { flex: 1; }
+  .task-name { font-weight: 500; font-size: 14px; }
+  .task-lock-reason { font-size: 12px; color: var(--text-muted); }
+
+  .ain-panel, .charts-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-top: 12px; }
+  .ain-title { font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
+  .ain-list { list-style: none; }
+  .ain-list li { font-size: 13px; color: var(--text-muted); padding: 6px 0; display: flex; flex-direction:column; }
+  .ain-list li .task-feeds { margin-left:14px; }
+  .ain-list li::before { content: '•'; color: var(--border-strong); }
+  .ain-hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; font-style: italic; }
+  .chart-item { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+  .chart-item-name { color: var(--text-2); }
+  .chart-item-status { color: var(--text-2); font-size: 12px; }
+
+  .bg-page-grid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; }
+  @media (max-width: 900px) { .bg-page-grid { grid-template-columns: 1fr; } .row-2 { grid-template-columns: 1fr; } }
+  .docs-column { position: sticky; top: 90px; align-self: start; }
+  .doc-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .doc-name { font-family: "SF Mono", Menlo, Monaco, monospace; font-size: 12px; word-break: break-all; margin-bottom: 3px; }
+  .doc-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+  .doc-actions { display: flex; gap: 6px; }
+  .doc-actions .btn { flex: 1; padding: 6px 10px; font-size: 12px; justify-content: center; }
+  .form-section { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 12px; }
+  .form-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .form-section-title { font-weight: 500; font-size: 15px; }
+  .feeds { display:inline-block; font-size:11px; color:var(--teal-deep); background:var(--teal-wash); border:1px solid #B6E3DC; border-radius:6px; padding:2px 8px; margin-top:5px; }
+  .feeds::before { content:'→ feeds '; color:var(--text-2); }
+  .source-tag { display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:.4px; font-weight:500; padding:2px 8px; border-radius:999px; margin-left:8px; vertical-align:1px; }
+  .source-admin { background:#F1F5F9; color:#475569; } .source-gp { background:#DBEAFE; color:#1E40AF; } .source-family { background:#FCE7F3; color:#9D174B; } .source-nurse { background:var(--teal-tint); color:var(--teal-deep); }
+  .task-feeds { font-size:11px; color:var(--teal-deep); margin-top:2px; }
+  .task-feeds::before { content:'→ '; }
+  .form-section-progress { font-size: 12px; color: var(--text-2); }
+  .form-section-progress .done-count { color: var(--green); font-weight: 500; }
+  .prefill-panel { background: var(--teal-wash); border: 1px solid #A7E8DF; border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 12px; }
+  .prefill-panel.doc { background: #F5F3FF; border-color: #DDD6FE; }
+  .prefill-tag { display: inline-block; background: var(--teal-deep); color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .3px; font-weight: 500; margin-bottom: 4px; }
+  .prefill-panel.doc .prefill-tag { background: var(--violet); }
+  .prefill-value { font-style: italic; margin: 4px 0 6px; font-size: 13px; line-height: 1.5; }
+  .prefill-actions { display: flex; gap: 6px; }
+  .prefill-actions .btn { padding: 4px 10px; font-size: 12px; }
+  .field.accepted .input { background: #F0FDF4; border-color: #86EFAC; }
+  .field.accepted::after { content: '✓ from family, confirmed'; display: block; font-size: 11px; color: var(--green); margin-top: 4px; }
+  .field.doc-accepted .input { background: #FAF5FF; border-color: #D8B4FE; }
+  .field.doc-accepted::after { content: '✓ from document, confirmed'; display: block; font-size: 11px; color: var(--violet); margin-top: 4px; }
+
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-backdrop.on { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 24px; max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; }
+  .modal-title { font-weight: 500; font-size: 18px; margin-bottom: 6px; }
+  .modal-sub { color: var(--text-2); font-size: 13px; margin-bottom: 16px; }
+  .modal-section { border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .modal-section-title { font-weight: 500; font-size: 13px; margin-bottom: 6px; }
+  .modal-section-list { font-size: 13px; margin: 6px 0; padding-left: 18px; }
+  .modal-section-note { font-size: 12px; margin-top: 8px; line-height: 1.5; }
+  .modal-critical { background: var(--red-tint); } .modal-critical .modal-section-title { color: var(--red-text);} .modal-critical .modal-section-note { color:#7f1d1d;}
+  .modal-important { background: var(--amber-tint);} .modal-important .modal-section-title,.modal-important .modal-section-note { color:#78350F;}
+  .modal-personal { background:#F1F5F9;} .modal-personal .modal-section-title,.modal-personal .modal-section-note { color:#475569;}
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+  .roster-grid { overflow-x: auto; }
+  .roster-table { min-width: 720px; }
+  .roster-table th, .roster-table td { text-align: center; padding: 6px 8px; border: 1px solid var(--border); font-size: 12px; }
+  .roster-table th { background: var(--bg); }
+  .roster-table .wing-label { background: #F1F5F4; font-weight: 500; text-align: left; }
+  .roster-cell .rn-name { color: #1E40AF; font-weight: 500; }
+  .roster-cell .ain-name { color: var(--teal-deep); }
+  .shift-head span { display: block; font-size: 10px; color: var(--text-muted); font-weight: 400; }
+  .steps { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .step { flex: 1; min-width: 110px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; text-align: center; color: var(--text-muted); }
+  .step.done { border-color: var(--green); background: var(--green-tint); color: var(--green-text); }
+  .step.current { border-color: var(--teal); background: var(--teal-wash); color: var(--teal-deep); font-weight: 500; }
+  .step-num { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--border); color: var(--text-2); align-items:center;justify-content:center; font-size: 11px; margin-right: 5px; }
+  .step.done .step-num { background: var(--green); color: #fff; }
+  .step.current .step-num { background: var(--teal-deep); color: #fff; }
+  .stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat { background: var(--bg); border-radius: 8px; padding: 10px 14px; flex: 1; min-width: 100px; }
+  .stat-num { font-size: 20px; font-weight: 500; }
+  .stat-label { font-size: 11px; color: var(--text-2); }
+  .ai-thinking { display: flex; align-items: center; gap: 8px; color: var(--violet); font-size: 13px; padding: 8px 0; }
+  .select { padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 12px; font-family: inherit; background: #fff; }
+  .wing-block { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .wing-title { font-weight: 500; font-size: 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .wing-staff { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+  .resident-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f8fbfa; }
+  .resident-row:last-child { border-bottom: none; }
+  .resident-name { font-weight: 500; font-size: 13px; flex: 1; }
+  .resident-room { font-size: 11px; color: var(--text-muted); }
+  .task-count { font-size: 11px; color: var(--teal-deep); background: var(--teal-wash); padding: 2px 8px; border-radius: 999px; }
+  .noticeboard-section { margin-bottom: 16px; }
+  .notice { border-left: 3px solid var(--teal-deep); background: var(--bg); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-bottom: 8px; }
+  .notice.welcome { border-left-color: var(--green); }
+  .notice.staff { border-left-color: var(--violet); }
+  .notice-title { font-weight: 500; font-size: 13px; margin-bottom: 2px; }
+  .notice-body { font-size: 12px; color: var(--text-2); }
+  .notice-time { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* resident detail + timed tasks */
+  .rd-grid { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+  @media (max-width: 900px){ .rd-grid { grid-template-columns: 1fr; } }
+  .rd-note-col { position: sticky; top: 90px; align-self: start; }
+  .rd-header { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .rd-avatar { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex-shrink: 0; border: 2px solid var(--teal-tint); }
+  .rd-avatar svg { width: 100%; height: 100%; display: block; }
+  .rd-name { font-weight: 500; font-size: 19px; }
+  .rd-meta { font-size: 13px; color: var(--text-2); }
+  .shift-tabs { display: flex; gap: 6px; margin: 14px 0; }
+  .shift-tab { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: #fff; font-size: 13px; color: var(--text-2); }
+  .shift-tab.on { background: var(--teal-deep); color: #fff; border-color: var(--teal-deep); }
+  .timeline { position: relative; }
+  .tl-task { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: #fff; transition: all .15s; }
+  .tl-task.done { background: var(--green-tint); border-color: #6EE7B7; }
+  .tl-time { font-weight: 500; font-size: 13px; color: var(--teal-deep); width: 52px; flex-shrink: 0; padding-top: 2px; }
+  .tl-task.done .tl-time { color: var(--green-text); }
+  .tl-body { flex: 1; }
+  .tl-title { font-weight: 500; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .tl-instruction { font-size: 12px; color: var(--text-2); margin-top: 3px; line-height: 1.45; }
+  .tl-source { display: inline-block; font-size: 10px; background: #EEF2F2; color: var(--text-2); padding: 2px 7px; border-radius: 999px; margin-top: 6px; }
+  .tl-source.mobility { background:#DBEAFE; color:#1E40AF; } .tl-source.adl { background:var(--teal-tint); color:var(--teal-deep);} .tl-source.diet { background:#FEF3C7; color:#92400E;} .tl-source.repo { background:#F5F3FF; color:#6d28d9;} .tl-source.welfare { background:#CFFAFE; color:#155E75;} .tl-source.continence { background:#FCE7F3; color:#9D174B;}
+  .tl-check { flex-shrink: 0; }
+  .tl-checkbox { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--border-strong); background:#fff; display:flex;align-items:center;justify-content:center; font-size: 15px; color: transparent; cursor: pointer; }
+  .tl-checkbox.on { background: var(--green); border-color: var(--green); color:#fff; }
+  .tl-qr { display:flex; align-items:center; gap:8px; margin-top:8px; padding:8px; background:var(--info-tint); border-radius:8px; }
+  .tl-qr svg { width: 38px; height: 38px; flex-shrink:0; }
+  .tl-qr-text { font-size: 11px; color: var(--info-text); }
+  .tl-detail { margin-top:8px; display:flex; gap:6px; }
+  .tl-detail .chip { font-size:12px; padding:4px 10px; }
+  .note-panel { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
+  .note-panel h3 { margin-bottom:4px; }
+  .note-doc { background:var(--bg); border-radius:8px; padding:14px; margin-top:12px; font-size:13px; line-height:1.7; min-height:120px; white-space:pre-wrap; }
+  .note-line { animation: fade .2s ease; }
+  .note-empty { color:var(--text-muted); font-style:italic; }
+  .note-meta { font-size:11px; color:var(--text-muted); margin-top:10px; }
+  /* welfare check expanded flow */
+  .wc-panel { margin-top:8px; padding:10px 12px; background:var(--info-tint); border-radius:8px; }
+  .wc-q { font-size:12px; font-weight:500; color:var(--info-text); margin-bottom:6px; }
+  .wc-loc { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .wc-loc .chip { font-size:12px; padding:4px 10px; }
+  .equip-check { margin-top:8px; }
+  .equip-item { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:12px; border-top:1px dashed #B6E3EC; }
+  .equip-item:first-child { border-top:none; }
+  .equip-item .eq-name { flex:1; }
+  .equip-item .eq-src { font-size:10px; color:var(--text-muted); }
+  .eq-btns { display:flex; gap:4px; }
+  .eq-btn { border:1px solid var(--border-strong); background:#fff; border-radius:6px; padding:2px 10px; font-size:12px; }
+  .eq-btn.yes.on { background:var(--green); color:#fff; border-color:var(--green); }
+  .eq-btn.no.on { background:var(--red); color:#fff; border-color:var(--red); }
+  .rn-alert { margin-top:8px; padding:10px 12px; background:var(--red-tint); border:1px solid #FCA5A5; border-radius:8px; font-size:12px; color:var(--red-text); display:flex; gap:8px; align-items:flex-start; }
+  .rn-alert .ic { font-size:15px; margin-top:1px; }
+  .note-published { background:var(--green-tint); border:1px solid #6EE7B7; }
+  .publish-bar { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  .publish-note { font-size:11px; color:var(--text-muted); }
+  .draft-badge { display:inline-block; font-size:10px; background:var(--amber-tint); color:var(--amber-text); padding:2px 8px; border-radius:999px; text-transform:uppercase; letter-spacing:.3px; font-weight:500; }
+  .published-badge { display:inline-block; font-size:10px; background:var(--green-tint); color:var(--green-text); padding:2px 8px; border-radius:999px; text-transform:uppercase; letter-spacing:.3px; font-weight:500; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 13px; z-index: 300; transform: translateY(80px); opacity: 0; transition: all .25s; }
+  .toast.on { transform: translateY(0); opacity: 1; }
+  .muted { color: var(--text-2); font-size: 12px; }
+  .empty { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 14px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ===== TOP-LEVEL SECTION SWITCHER ===== -->
+<div class="section-bar">
+  <div class="brand">Vera<span class="leaf">Care</span></div>
+  <div class="section-tabs">
+    <button class="section-tab" data-section="Z" onclick="goSection('Z')">Section Z · Allocation</button>
+    <button class="section-tab" data-section="A" onclick="goSection('A')">Section A · Admission</button>
+  </div>
+  <span class="tag">prototype · from the floor, for the floor</span>
+</div>
+
+<!-- ===== PER-SECTION SCREEN NAV ===== -->
+<div class="screen-nav" id="nav-Z">
+  <strong>Z screens</strong>
+  <button class="screen-btn" data-screen="Z-staff" onclick="goScreen('Z','Z-staff')">1. Staff database</button>
+  <button class="screen-btn" data-screen="Z-generate" onclick="goScreen('Z','Z-generate')">2. AI generate</button>
+  <button class="screen-btn" data-screen="Z-approve" onclick="goScreen('Z','Z-approve')">3. Approve</button>
+  <button class="screen-btn" data-screen="Z-published" onclick="goScreen('Z','Z-published')">4. Published</button>
+  <button class="screen-btn" data-screen="Z-ain" onclick="goScreen('Z','Z-ain')">5. AIN view</button>
+  <button class="screen-btn" data-screen="Z-rn" onclick="goScreen('Z','Z-rn')">6. RN view</button>
+  <button class="screen-btn" data-screen="Z-notice" onclick="goScreen('Z','Z-notice')">7. Noticeboard</button>
+  <span class="whoami" id="whoami-Z">viewing as: Admin</span>
+</div>
+
+<div class="screen-nav hidden" id="nav-A">
+  <strong>A screens</strong>
+  <button class="screen-btn" data-screen="A-list" onclick="goScreen('A','A-list')">1. Residents</button>
+  <button class="screen-btn" data-screen="A-add" onclick="goScreen('A','A-add')">2. Add resident</button>
+  <button class="screen-btn" data-screen="A-arrived" onclick="goScreen('A','A-arrived')">3. Arrived</button>
+  <button class="screen-btn" data-screen="A-dashboard" onclick="goScreen('A','A-dashboard')">4. Dashboard</button>
+  <button class="screen-btn" data-screen="A-background" onclick="goScreen('A','A-background')">5. Background form</button>
+  <span class="whoami" id="whoami-A">viewing as: RN</span>
+</div>
+
+<div class="container">
+
+<!-- ================================================================ -->
+<!-- ============================ SECTION Z ========================== -->
+<!-- ================================================================ -->
+<div class="section" id="section-Z">
+
+  <!-- Z-staff -->
+  <div class="screen" id="screen-Z-staff">
+    <div class="card">
+      <div class="card-header">
+        <div><h1 class="card-title">Staff database</h1><div class="card-sub">Every clinical-field staff member. The <code>is_active</code> toggle is availability — active staff go into the allocation pool.</div></div>
+        <div class="stat" style="margin:0"><div class="stat-num" id="z-stat-active">—</div><div class="stat-label">active in pool</div></div>
+      </div>
+      <table><thead><tr><th>Name</th><th>Role</th><th>Site</th><th style="text-align:right">Availability (is_active)</th></tr></thead><tbody id="z-staff-tbody"></tbody></table>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Section Z.1</b> — Availability reuses the existing <code>is_active</code> flag. No separate roster-availability system in v1. Toggle someone off and the AI won't allocate them next generation. Sick-leave and swap logic are deliberately out of scope for v1 (planned later).</div></div>
+  </div>
+
+  <!-- Z-generate -->
+  <div class="screen" id="screen-Z-generate">
+    <div class="card">
+      <div class="steps"><div class="step current"><span class="step-num">1</span>AI generates</div><div class="step"><span class="step-num">2</span>Human approves</div><div class="step"><span class="step-num">3</span>Published</div></div>
+      <h1 class="card-title">Generate weekly allocation</h1>
+      <div class="card-sub" style="margin-bottom:16px">The AI distributes active staff across 3 wings × 21 shifts, meeting each wing's per-shift requirement (3 AINs + 1 RN). All active staff assumed available. Nothing publishes until a human approves.</div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-num">3</div><div class="stat-label">wings</div></div>
+        <div class="stat"><div class="stat-num">21</div><div class="stat-label">shifts / week</div></div>
+        <div class="stat"><div class="stat-num" id="z-gen-ains">9</div><div class="stat-label">AINs in pool</div></div>
+        <div class="stat"><div class="stat-num" id="z-gen-rns">3</div><div class="stat-label">RNs in pool</div></div>
+      </div>
+      <div id="z-gen-action">
+        <button class="btn btn-ai" onclick="zRunGenerate()">Generate weekly allocation</button>
+        <div class="muted" style="margin-top:8px">Simulated here (like the OCR mock). In production this is a scheduling algorithm on the backend.</div>
+      </div>
+      <div id="z-gen-progress" style="display:none"><div class="ai-thinking">Distributing staff across wings and shifts…</div></div>
+      <div id="z-gen-done" style="display:none">
+        <div class="wf-note" style="background:#F5F3FF;border-color:#DDD6FE;color:#5b21b6"><span class="ic" style="color:var(--violet)">✦</span><div><b>Draft allocation generated.</b> 63 staff-shift assignments created across the week. This is a <b>draft</b> — it goes to a human for approval before anyone relies on it.</div></div>
+        <button class="btn btn-primary" onclick="goScreen('Z','Z-approve')">Review and approve →</button>
+      </div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Section Z.4 step 1</b> — For v1 this is a constraint-distribution task, not open-ended judgment. Golden rule holds: AI drafts, human approves, then it publishes. Allocation affects real working days — the human tick is non-negotiable.</div></div>
+  </div>
+
+  <!-- Z-approve -->
+  <div class="screen" id="screen-Z-approve">
+    <button class="btn-back" onclick="goScreen('Z','Z-generate')">← Back to generate</button>
+    <div class="card">
+      <div class="steps"><div class="step done"><span class="step-num">✓</span>AI generates</div><div class="step current"><span class="step-num">2</span>Human approves</div><div class="step"><span class="step-num">3</span>Published</div></div>
+      <h1 class="card-title">Review the draft allocation</h1>
+      <div class="card-sub" style="margin-bottom:14px">CNM or Admin reviews the AI's draft. Adjust any cell, then approve. Only after approval does it publish.</div>
+      <div class="roster-grid"><table class="roster-table"><thead><tr><th></th><th class="shift-head">AM<span>06:30–14:30</span></th><th class="shift-head">PM<span>14:30–22:30</span></th><th class="shift-head">Nocte<span>22:30–06:30</span></th></tr></thead><tbody id="z-approve-tbody"></tbody></table></div>
+      <div class="muted" style="margin-top:8px">Showing Monday as the sample day. The real roster covers all 7 days — same shape.</div>
+      <div style="margin-top:16px; display:flex; gap:10px;"><button class="btn" onclick="toast('Draft sent back to AI to regenerate.')">Regenerate</button><button class="btn btn-success" onclick="zApprove()">Approve and publish</button></div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Section Z.4 step 2</b> — The human tick. Every cell is editable before approval. Nothing routes tasks to any staff member until this roster is approved.</div></div>
+  </div>
+
+  <!-- Z-published -->
+  <div class="screen" id="screen-Z-published">
+    <div class="card">
+      <div class="steps"><div class="step done"><span class="step-num">✓</span>AI generates</div><div class="step done"><span class="step-num">✓</span>Human approves</div><div class="step current"><span class="step-num">3</span>Published</div></div>
+      <div class="card-header"><div><h1 class="card-title">Published weekly allocation</h1><div class="card-sub">Approved and live. The system routes each resident's tasks by this roster. Also on the noticeboard and emailed.</div></div><span class="pill pill-active">Published · runs all week</span></div>
+      <div class="roster-grid"><table class="roster-table"><thead><tr><th></th><th class="shift-head">AM</th><th class="shift-head">PM</th><th class="shift-head">Nocte</th></tr></thead><tbody id="z-published-tbody"></tbody></table></div>
+      <div class="muted" style="margin-top:8px">Sample: Monday. The system holds all 7 days and runs each day by its approved list.</div>
+    </div>
+    <div class="wf-note"><span class="ic">→</span><div><b>Section Z.4 steps 3–4</b> — Task-routing is now active. See the AIN and RN views to watch how a resident's tasks appear only to the staff allocated to their wing.</div></div>
+  </div>
+
+  <!-- Z-ain -->
+  <div class="screen" id="screen-Z-ain">
+    <div class="card">
+      <div class="card-header"><div><h1 class="card-title" id="z-ain-title">AIN view</h1><div class="card-sub">What an AIN sees when they log in. Only their allocated wing's residents and tasks, for their shift.</div></div><select class="select" id="z-ain-picker" onchange="zRenderAin()"></select></div>
+      <div id="z-ain-context" class="muted" style="margin-bottom:12px"></div>
+      <div id="z-ain-wing"></div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Section Z.5</b> — An AIN never sees another wing's residents. When David is admitted to a room in this AIN's wing, his AIN admission list appears <em>here</em> — not on all 12 staff screens. This is why the A.1 admission lists route the way they do.</div></div>
+  </div>
+
+  <!-- Z-rn -->
+  <div class="screen" id="screen-Z-rn">
+    <div class="card">
+      <div class="card-header"><div><h1 class="card-title" id="z-rn-title">RN view</h1><div class="card-sub">What the RN covering a wing sees. All residents in their wing, and RN-level tasks.</div></div><select class="select" id="z-rn-picker" onchange="zRenderRn()"></select></div>
+      <div id="z-rn-context" class="muted" style="margin-bottom:12px"></div>
+      <div id="z-rn-wing"></div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Section Z.5</b> — The RN sees their whole wing (all 10 residents) plus RN-level tasks — admission RN list, incident RN duties, deterioration duties. Scoped to their wing only.</div></div>
+  </div>
+
+  <!-- Z-resident (full-screen resident detail) -->
+  <div class="screen" id="screen-Z-resident">
+    <button class="btn-back" onclick="goScreen('Z','Z-ain')">← Back to my residents</button>
+    <div class="card">
+      <div class="rd-header">
+        <div class="rd-avatar" id="rd-avatar"></div>
+        <div style="flex:1"><div class="rd-name" id="rd-name">David Bailey</div><div class="rd-meta" id="rd-meta">Room 56 · Wing A · allocated to you this shift</div></div>
+        <div class="identity-alerts"><span class="pill pill-alert">Anticoagulant</span><span class="pill pill-warn">High falls risk</span></div>
+      </div>
+      <div class="shift-tabs" id="rd-shift-tabs">
+        <button class="shift-tab on" onclick="rdSetShift('AM')">AM shift</button>
+        <button class="shift-tab" onclick="rdSetShift('PM')">PM shift</button>
+        <button class="shift-tab" onclick="rdSetShift('Nocte')">Nocte</button>
+      </div>
+      <div class="muted" style="margin-bottom:12px">Each task carries its instructions from the assessment that owns that decision — mobility, ADL, diet, continence. Tick as you go; the progress note assembles itself from your ticks.</div>
+      <div class="rd-grid">
+        <div class="timeline" id="rd-timeline"></div>
+        <div class="rd-note-col">
+          <div class="note-panel" id="rd-note-panel">
+            <h3>Progress note <span id="rd-note-badge" class="draft-badge">draft</span></h3>
+            <div class="muted">Built purely from your ticks — carers tick, they don't type. Publishes once at end of shift.</div>
+            <div class="note-doc" id="rd-note"><span class="note-empty">Tick tasks and watch the note write itself…</span></div>
+            <div class="note-meta" id="rd-note-meta"></div>
+            <div class="publish-bar" id="rd-publish-bar" style="display:none">
+              <button class="btn btn-primary btn-sm" onclick="rdPublish()">Publish shift note</button>
+              <span class="publish-note">Ticks are timestamped live; the note publishes once at end of shift.</span>
+            </div>
+          </div>
+          <div id="rd-rn-alerts"></div>
+          <div class="wf-note" style="margin-top:12px"><span class="ic">◆</span><div><b>The heart of VeraCare.</b> Carers tick only — the ticks are the note, no free text. Ticks are timestamped live; the note publishes once at shift end. Anything serious or unexpected escalates to the RN, who writes it (they have the clinical knowledge). Welfare checks complete by QR in-room, or by recorded location when the resident is elsewhere.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Z-notice -->
+  <div class="screen" id="screen-Z-notice">
+    <div class="card">
+      <div class="card-header"><div><h1 class="card-title">Staff noticeboard</h1><div class="card-sub">Published by Admin. Email-connected. Becomes in-app notifications in future.</div></div><button class="btn btn-sm" onclick="toast('Announcement composer would open here.')">+ New announcement</button></div>
+      <div class="noticeboard-section"><h3 class="section-title">Allocation</h3>
+        <div class="notice"><div class="notice-title">This week's roster is published</div><div class="notice-body">Weekly allocation approved and live. Tap to view your shifts by wing and day.</div><div class="notice-time">Published by Admin · just now</div></div>
+      </div>
+      <div class="noticeboard-section"><h3 class="section-title">Announcements</h3>
+        <div class="notice welcome"><div class="notice-title">Welcome our new resident — David Bailey</div><div class="notice-body">David has joined Wing A, Room 56. Please make him feel at home. His preferred name is "Dave".</div><div class="notice-time">Admin · today</div></div>
+        <div class="notice staff"><div class="notice-title">Welcome to the team — Amara Okafor (AIN)</div><div class="notice-body">Amara starts on Wing C this week. Say hello when you see her.</div><div class="notice-time">Admin · today</div></div>
+        <div class="notice"><div class="notice-title">Reminder — fire drill Thursday 10am</div><div class="notice-body">All staff to participate. Wing leads to confirm resident headcount.</div><div class="notice-time">Admin · yesterday</div></div>
+      </div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Section Z.6</b> — Two sections: Allocation (the approved roster) and Announcements (news, welcome-new-resident, welcome-new-staff). Admin publishes; email connected; future version turns these into in-app notifications.</div></div>
+  </div>
+
+</div>
+
+<!-- ================================================================ -->
+<!-- ============================ SECTION A ========================== -->
+<!-- ================================================================ -->
+<div class="section" id="section-A">
+
+  <!-- A-list -->
+  <div class="screen" id="screen-A-list">
+    <div class="card">
+      <div class="card-header"><div><h1 class="card-title">Residents</h1><div class="card-sub" id="a-residents-count">1 admitted · 0 awaiting arrival</div></div><button class="btn btn-primary" onclick="goScreen('A','A-add')"><span>+</span> Add resident</button></div>
+      <div id="a-residents-list"></div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>Workflow entry point — A.0 pre-admission</b><br>Every resident starts here. Tapping "Add resident" begins pre-admission intake. Nothing clinical fires until a resident is saved as "arrived at facility."</div></div>
+  </div>
+
+  <!-- A-add -->
+  <div class="screen" id="screen-A-add">
+    <button class="btn-back" onclick="goScreen('A','A-list')">← Back to residents</button>
+    <div class="card"><h1 class="card-title">New resident</h1><div class="card-sub" style="margin-top:6px">Fill in what you have. Family or hospital documents will fill the rest.</div></div>
+    <div class="card">
+      <h3 class="section-title">Personal details</h3>
+      <div class="row-2">
+        <div class="field"><label class="field-label">First name<span class="req">*</span></label><input class="input" id="a-firstname" placeholder="David" oninput="aFormInput()"></div>
+        <div class="field"><label class="field-label">Last name<span class="req">*</span></label><input class="input" id="a-lastname" placeholder="Bailey" oninput="aFormInput()"></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label class="field-label">Room<span class="req">*</span></label><input class="input" id="a-room" placeholder="56" oninput="aFormInput()"></div>
+        <div class="field"><label class="field-label">Gender</label><div class="chips" data-single id="a-chips-gender"><button class="chip">Male</button><button class="chip">Female</button><button class="chip">Other</button><button class="chip">Not stated</button></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Family contact</h3>
+      <div class="section-sub">The person who can answer questions about the resident's preferences, history, and daily life.</div>
+      <div class="field"><label class="field-label">Full name</label><input class="input" id="a-relname" placeholder="Sarah Bailey" oninput="aPreview()"></div>
+      <div class="field"><label class="field-label">Relationship</label><div class="chips" data-single><button class="chip">Spouse</button><button class="chip">Child</button><button class="chip">Sibling</button><button class="chip">Friend</button><button class="chip">Guardian</button><button class="chip">Other</button></div></div>
+      <div class="row-2">
+        <div class="field"><label class="field-label">Email</label><input class="input" type="email" id="a-email" placeholder="sarah@example.com" oninput="aPreview()"></div>
+        <div class="field"><label class="field-label">Phone</label><input class="input" type="tel" id="a-phone" placeholder="04XX XXX XXX"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Intake method (optional)</h3>
+      <div class="section-sub">Choose one, both, or neither. The rest of the background can be filled at admission.</div>
+      <div class="option-card" id="a-opt-email" onclick="aToggleIntake('email')">
+        <div class="option-title">✉ Send email to family</div>
+        <div class="option-desc">Family fills the preferences, history, and daily-life form at home. Their answers become prefills marked "from family — please confirm" on the background form.</div>
+        <div id="a-opt-email-preview" class="hidden"><div class="option-preview">
+          <div class="preview-tag">Email preview</div>
+          <div><strong>To:</strong> <span id="a-pv-email">sarah@example.com</span></div>
+          <div><strong>Subject:</strong> Help us know <span id="a-pv-fn">David</span> better</div>
+          <div style="margin-top:8px;color:var(--text-2);font-style:italic">"Hi <span id="a-pv-rn">Sarah</span>, welcome to Roshana. Tell us about <span id="a-pv-fn2">David</span> so we can give the care that fits him best. [Open secure form →]"</div>
+          <div style="margin-top:12px"><div class="preview-tag">The family will be asked about</div>
+            <div class="muted">• Food preferences, likes, dislikes</div><div class="muted">• Usual daily routines</div><div class="muted">• Cultural, religious, language needs</div><div class="muted">• Life history and interests</div><div class="muted">• Usual bowel pattern · funeral arrangements · marital status</div><div class="muted">• What calms them, what upsets them · advance care directive</div>
+          </div></div></div>
+      </div>
+      <div class="option-card" id="a-opt-upload" onclick="aToggleIntake('upload')">
+        <div class="option-title">↑ Upload documents</div>
+        <div class="option-desc">Hospital referral, ACAT assessment, consent forms, GP letters. Attached to the resident's profile and available at admission.</div>
+        <div id="a-opt-upload-preview" class="hidden"><div class="drop-zone">Drop files here or click to browse</div><div class="option-preview"><div class="preview-tag">Common documents</div><div class="muted">• Hospital discharge summary</div><div class="muted">• ACAT / My Aged Care assessment</div><div class="muted">• Medication list</div><div class="muted">• Signed consent forms</div><div class="muted">• Advance care directive (if held)</div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Save resident</h3>
+      <div class="action-row"><button class="btn" id="a-save-profile" onclick="aSave('profile')" disabled>Save as profile only</button><button class="btn btn-success" id="a-save-arrived" onclick="aSave('arrived')" disabled>Save as arrived at facility</button></div>
+      <div class="hint">Name required for either save. Room required to save as arrived.</div>
+      <div class="wf-note"><span class="ic">◆</span><div><b>What each save does</b><br><b>Profile only</b> — resident appears in the list. Nothing else fires. Family email goes out if selected.<br><b>Arrived at facility</b> — starts the admission cascade. RN and AIN duty lists appear (routed by Section Z allocation). All triggers become active.</div></div>
+    </div>
+  </div>
+
+  <!-- A-arrived -->
+  <div class="screen" id="screen-A-arrived">
+    <div class="card"><div style="display:flex;align-items:center;gap:14px"><div style="width:44px;height:44px;border-radius:50%;background:var(--green-tint);color:var(--green-text);display:flex;align-items:center;justify-content:center;font-size:22px">✓</div><div><h1 class="card-title" id="a-arrived-name">David Bailey — admission started</h1><div class="card-sub">The cascade is now running.</div></div></div></div>
+    <div class="card">
+      <h3 class="section-title">What just fired</h3>
+      <div class="cascade-item"><span class="cic">✓</span><div><div class="cascade-item-title">RN's duty list opened</div><div class="cascade-item-sub">Routed to the RN allocated to this resident's wing (Section Z). Background diagnosis · Medications · Baseline pain · Skin check · Sensation A · GP + parameter form · Cognition · MMSE</div></div></div>
+      <div class="cascade-item"><span class="cic">✓</span><div><div class="cascade-item-title">AIN's duty list opened</div><div class="cascade-item-sub">Routed to the AINs allocated to this wing. Orientation · Observations · Weight and height · Unpack · Urinalysis · Menu · Report back</div></div></div>
+      <div class="cascade-item"><span class="cic">✓</span><div><div class="cascade-item-title">Trigger listeners activated</div><div class="cascade-item-sub">Bed Safety, Wound Chart, Sensory Modality — waiting for their trigger conditions</div></div></div>
+      <div class="cascade-item"><span class="cic">✓</span><div><div class="cascade-item-title">Charts commenced</div><div class="cascade-item-sub">Bowel chart (7-day) · Urinary chart (3-day) — will unlock Ballarat assessments on completion</div></div></div>
+    </div>
+    <div class="wf-note"><span class="ic">→</span><div><b>Next — the dashboard</b><br>Continue to David's admission dashboard: RN task queue, AIN parallel list, locked forms, active charts, and the big Background Form card.</div></div>
+    <button class="btn btn-primary" style="margin-top:14px;width:100%;justify-content:center" onclick="goScreen('A','A-dashboard')">Open dashboard →</button>
+  </div>
+
+  <!-- A-dashboard -->
+  <div class="screen" id="screen-A-dashboard">
+    <button class="btn-back" onclick="goScreen('A','A-list')">← Back to residents</button>
+    <div class="identity-strip">
+      <div class="avatar">DB</div>
+      <div class="identity-main"><div class="identity-name" id="a-dash-name">David Bailey</div><div class="identity-sub">Room <span id="a-dash-room">56</span> · Bed A · Wing A</div></div>
+      <div class="identity-alerts"><span class="pill pill-alert">Anticoagulant — Warfarin</span><span class="pill pill-warn">High falls risk</span></div>
+      <div class="identity-day">Day 1 of admission</div>
+    </div>
+    <div class="bg-form-card" id="a-bg-card">
+      <div class="bg-form-title-row"><div class="bg-form-icon">≡</div><div style="flex:1"><div class="bg-form-title" id="a-bg-title">Start with David's background information</div><div class="bg-form-sub" id="a-bg-sub">The starting point. Every assessment reads from this. Family has already filled some of it — you'll just need to confirm and complete the rest.</div></div></div>
+      <div class="progress-track"><div class="progress-bar" id="a-bg-bar" style="width:0%"></div></div>
+      <div class="progress-meta"><span id="a-bg-label">Not started</span><span id="a-bg-pct">0% complete</span></div>
+      <button class="btn btn-primary" onclick="goScreen('A','A-background')">Open background form →</button>
+    </div>
+    <div class="card">
+      <h3 class="section-title" style="display:flex;justify-content:space-between;align-items:center"><span>Your admission tasks — RN</span><span id="a-tasks-lock" style="font-size:11px;font-weight:400;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px">Locked</span></h3>
+      <div id="a-rn-tasks"></div>
+    </div>
+    <div class="card">
+      <h3 class="section-title" style="display:flex;justify-content:space-between;align-items:center"><span>Assessment cascade</span><span id="a-cascade-lock" style="font-size:11px;font-weight:400;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px">Locked</span></h3>
+      <div class="section-sub">Unlocks in dependency order once the background form is saved. Click any unlocked assessment to open it.</div>
+      <div id="a-cascade-list"></div>
+    </div>
+    <div class="ain-panel">
+      <div class="ain-title">AIN's list — for context (runs in parallel on their screen)</div>
+      <ul class="ain-list"><li>Orientate to room and neighbourhood <span class="task-feeds">care plan · orientation record</span></li><li>Take observations <span class="task-feeds">→ obs chart · baseline vs GP parameters</span></li><li>Weigh and measure <span class="task-feeds">→ Weight Chart · BMI · MNA (nutrition)</span></li><li>Assist to unpack <span class="task-feeds">personal property record</span></li><li>Urinalysis on admission <span class="task-feeds">→ Bladder chart · infection screen</span></li><li>Offer menu for next 24 hours <span class="task-feeds">→ diet cluster · food prefs</span></li><li>Report back to RN <span class="task-feeds">handover</span></li></ul>
+      <div class="ain-hint">Grayed out because they're not on the RN's action list — shown here so the RN can see the parallel path.</div>
+    </div>
+    <div class="charts-panel">
+      <div class="ain-title">Charts running quietly in the background</div>
+      <div class="chart-item"><span class="chart-item-name">Bowel chart</span><span class="chart-item-status">Day 0 of 7 — reads family bowel-pattern baseline · Ballarat unlocks after 7 days</span></div>
+      <div class="chart-item"><span class="chart-item-name">Urinary chart</span><span class="chart-item-status">Day 0 of 3 — Ballarat unlocks after 3 days</span></div>
+      <div class="chart-item"><span class="chart-item-name">Pain chart</span><span class="chart-item-status">Baseline pending — recorded at admission</span></div>
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>This dashboard implements Sections A.1–A.28</b><br>Task queue = RN duty list from A.1, routed by Section Z allocation. Locked forms show unlock reasons per the dependency chain. Background form is A.0 completing — every downstream form depends on it. Charts commence on arrival.</div></div>
+  </div>
+
+  <!-- A-placeholder (generic assessment form placeholder) -->
+  <div class="screen" id="screen-A-placeholder">
+    <button class="btn-back" onclick="goScreen('A','A-dashboard')">← Back to dashboard</button>
+    <div class="card" style="text-align:center;padding:48px 24px">
+      <div style="width:56px;height:56px;border-radius:14px;background:var(--teal-tint);color:var(--teal-deep);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px">◈</div>
+      <h1 class="card-title" id="a-ph-title">Cognition Assessment</h1>
+      <div class="card-sub" id="a-ph-sub" style="margin-top:8px;max-width:480px;margin-left:auto;margin-right:auto">This assessment form is part of the A.2–A.28 build. The hub structure, routing, and dependencies are in place — the form itself will be built in the assessment phase.</div>
+      <div class="wf-note" style="text-align:left;max-width:520px;margin:20px auto 0"><span class="ic">◆</span><div id="a-ph-note"><b>When built, this form will:</b> read its prefills from the Background Form and upstream assessments, tick its inputs, auto-score, and trigger the next form in the cascade.</div></div>
+      <div id="a-ph-reads" style="max-width:520px;margin:12px auto 0;text-align:left"></div>
+    </div>
+  </div>
+
+  <!-- A-background -->
+  <div class="screen" id="screen-A-background">
+    <button class="btn-back" onclick="goScreen('A','A-dashboard')">← Back to dashboard</button>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
+        <div><h1 class="card-title">David Bailey's background information</h1><div class="card-sub" style="margin-top:6px">Save as you go. Come back to finish later. Every field feeds a downstream form.</div></div>
+        <div style="text-align:right"><div style="font-weight:500;font-size:16px" id="a-bgf-label">14 of 30 fields</div><div class="muted">complete</div></div>
+      </div>
+      <div class="progress-track" style="margin-top:14px;background:#F1F5F4"><div class="progress-bar" id="a-bgf-bar" style="width:0%"></div></div>
+    </div>
+    <div class="bg-page-grid">
+      <div>
+        <!-- Identifiers -->
+        <div class="form-section">
+          <div class="form-section-header"><div class="form-section-title">Identifiers <span class="source-tag source-nurse">nurse / admin</span></div><div class="form-section-progress"><span class="done-count" id="a-sec1">0</span> of 4 filled</div></div>
+          <div class="row-2">
+            <div class="field bg-field" data-field="urn"><label class="field-label"><span class="priority-dot critical"></span>URN / MRN</label><input class="input" placeholder="e.g. URN-4457821"><span class="feeds">every form (resident identity)</span></div>
+            <div class="field bg-field" data-field="medicare"><label class="field-label"><span class="priority-dot critical"></span>Medicare number</label><input class="input" placeholder="0000 00000 0"><span class="feeds">billing · My Health Record</span></div>
+          </div>
+          <div class="row-2">
+            <div class="field bg-field" data-field="ihi"><label class="field-label"><span class="priority-dot critical"></span>IHI</label><input class="input" placeholder="15-digit"><span class="feeds">My Health Record link</span></div>
+            <div class="field bg-field" data-field="crid"><label class="field-label"><span class="priority-dot critical"></span>Care recipient ID</label><input class="input" placeholder="e.g. CRID-98332"><span class="feeds">AN-ACC funding · gov reporting</span></div>
+          </div>
+        </div>
+        <!-- Clinical baseline -->
+        <div class="form-section">
+          <div class="form-section-header"><div class="form-section-title">Clinical baseline <span class="source-tag source-nurse">nurse — from documents</span></div><div class="form-section-progress"><span class="done-count" id="a-sec2">0</span> of 3 filled</div></div>
+          <div class="field bg-field" data-field="diagnoses"><label class="field-label"><span class="priority-dot critical"></span>Diagnoses</label><textarea class="input" placeholder="From hospital discharge summary"></textarea></div>
+          <div class="field bg-field" data-field="allergies"><label class="field-label"><span class="priority-dot critical"></span>Allergies</label><textarea class="input" placeholder="Every known allergy"></textarea></div>
+          <div class="field bg-field" data-field="medications"><label class="field-label"><span class="priority-dot critical"></span>Current medications</label><textarea class="input" placeholder="Include anticoagulants specifically"></textarea></div>
+        </div>
+        <!-- GP obs params -->
+        <div class="form-section" style="border-color:#A7E8DF;background:var(--teal-wash)">
+          <div class="form-section-header"><div class="form-section-title">Observation parameters &amp; alerts <span class="source-tag source-gp">GP</span></div><div class="form-section-progress muted">awaiting GP</div></div>
+          <div class="muted" style="margin-bottom:10px">The GP referral carries this form. The GP sets each baseline range; values return prefilled "from GP — confirm." The nurse confirms, never invents the numbers. This is the source the alert engine and deterioration pathway measure against.</div>
+          <div class="row-2">
+            <div class="field"><label class="field-label">Pulse min/max</label><input class="input" placeholder="from GP — confirm"><span class="feeds">FRAT falls-risk gate · fall pathway (anticoagulant) · Braden · med review</span><span class="feeds">medication chart · dietary · every form (safety)</span><span class="feeds">Background Diagnosis · FRAT · Braden · ADL · Cognition · every clinical form</span></div>
+            <div class="field"><label class="field-label">BP systolic min/max</label><input class="input" placeholder="from GP — confirm"></div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label class="field-label">Blood glucose min/max</label><input class="input" placeholder="from GP — confirm"></div>
+            <div class="field"><label class="field-label">O₂ sat min</label><input class="input" placeholder="from GP — confirm"></div>
+          </div>
+          <div class="field"><label class="field-label">Medication review date</label><input class="input" placeholder="from GP — confirm"></div>
+        </div>
+        <!-- Preferences (family) -->
+        <div class="form-section">
+          <div class="form-section-header"><div class="form-section-title">Preferences and daily life <span class="source-tag source-family">family</span></div><div class="form-section-progress"><span class="done-count" id="a-sec4">0</span> of 8 filled</div></div>
+          <div class="field bg-field" data-field="foodprefs"><label class="field-label"><span class="priority-dot personal"></span>Food preferences</label><textarea class="input" placeholder="What he likes to eat"></textarea>
+            <div class="prefill-panel" id="a-pf-foodprefs"><div class="prefill-tag">from family email</div><div class="prefill-value">"Loves scrambled eggs. Prefers black tea in the morning."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('foodprefs','Loves scrambled eggs. Prefers black tea in the morning.')">Accept</button><button class="btn" onclick="aReject('foodprefs')">Reject</button></div></div>
+          </div>
+          <div class="field bg-field" data-field="routine"><label class="field-label"><span class="priority-dot personal"></span>Usual daily routine</label><textarea class="input" placeholder="Wake / sleep / meals"></textarea>
+            <div class="prefill-panel" id="a-pf-routine"><div class="prefill-tag">from family email</div><div class="prefill-value">"Wakes 5.30am. Paper with tea. Nap after lunch. Cricket on TV in the evening."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('routine','Wakes 5.30am. Paper with tea. Nap after lunch. Cricket on TV in the evening.')">Accept</button><button class="btn" onclick="aReject('routine')">Reject</button></div></div>
+          </div>
+          <div class="field bg-field" data-field="bowel"><label class="field-label"><span class="priority-dot important"></span>Usual bowel pattern</label><input class="input" placeholder="Family-reported baseline"><span class="feeds">Ballarat Bowel (baseline) · continence care</span><span class="feeds">ADL · care plan · daily task schedule</span><span class="feeds">Dietary assessment · diet cluster · meal tasks</span>
+            <div class="prefill-panel" id="a-pf-bowel"><div class="prefill-tag">from family email</div><div class="prefill-value">"Every morning after breakfast. Prone to constipation if routine changes."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('bowel','Every morning after breakfast. Prone to constipation if routine changes.')">Accept</button><button class="btn" onclick="aReject('bowel')">Reject</button></div></div>
+          </div>
+          <div class="field bg-field" data-field="calms"><label class="field-label"><span class="priority-dot personal"></span>What calms him</label><textarea class="input" placeholder="What helps when distressed"></textarea><span class="feeds">Behaviour assessment · care plan · welfare approach</span>
+            <div class="prefill-panel" id="a-pf-calms"><div class="prefill-tag">from family email</div><div class="prefill-value">"Music from the 60s. His son visiting."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('calms','Music from the 60s. His son visiting.')">Accept</button><button class="btn" onclick="aReject('calms')">Reject</button></div></div>
+          </div>
+          <div class="field bg-field" data-field="marital"><label class="field-label"><span class="priority-dot personal"></span>Marital status &amp; partner</label><input class="input" placeholder="Family-reported"><span class="feeds">social profile · care plan · next-of-kin record</span>
+            <div class="prefill-panel" id="a-pf-marital"><div class="prefill-tag">from family email</div><div class="prefill-value">"Widowed. Late wife Margaret. Close to son Michael."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('marital','Widowed. Late wife Margaret. Close to son Michael.')">Accept</button><button class="btn" onclick="aReject('marital')">Reject</button></div></div>
+          </div>
+          <div class="field bg-field" data-field="funeral"><label class="field-label"><span class="priority-dot important"></span>Funeral arrangements</label><textarea class="input" placeholder="Family-reported — held sensitively"></textarea><span class="feeds">advance care record · palliative planning</span>
+            <div class="prefill-panel" id="a-pf-funeral"><div class="prefill-tag">from family email</div><div class="prefill-value">"Prepaid plan with Bethel Funerals. Family has documents."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('funeral','Prepaid plan with Bethel Funerals. Family has documents.')">Accept</button><button class="btn" onclick="aReject('funeral')">Reject</button></div></div>
+          </div>
+          <div class="field bg-field" data-field="prevres"><label class="field-label"><span class="priority-dot personal"></span>Previous residence</label><input class="input" placeholder="Family-reported"><span class="feeds">social history · orientation</span>
+            <div class="prefill-panel" id="a-pf-prevres"><div class="prefill-tag">from family email</div><div class="prefill-value">"Lived 40 years in Blayney. Own home until recent hospital admission."</div><div class="prefill-actions"><button class="btn btn-primary" onclick="aAccept('prevres','Lived 40 years in Blayney. Own home until recent hospital admission.')">Accept</button><button class="btn" onclick="aReject('prevres')">Reject</button></div></div>
+          </div>
+        </div>
+        <!-- Admin block -->
+        <div class="form-section" style="border-color:#E2E8F0;background:#FAFBFB">
+          <div class="form-section-header"><div class="form-section-title">Administrative &amp; financial <span class="source-tag source-admin">admin</span></div><div class="form-section-progress muted">not the nurse's job</div></div>
+          <div class="muted" style="margin-bottom:10px">Separate section, filled by admin/CNM — locked out of the nurse's clinical flow. Pension/DVA/insurance, admission source, and the four My Health Record consent toggles (signed at admission).</div>
+          <div class="row-2"><div class="field"><label class="field-label">Pension / DVA</label><input class="input" placeholder="admin"><span class="feeds">Behaviour assessment · care plan · welfare approach</span></div><div class="field"><label class="field-label">Admission source</label><input class="input" placeholder="from documents"></div></div>
+        </div>
+        <!-- Save -->
+        <div class="form-section">
+          <h3 class="section-title">Save background</h3>
+          <div class="action-row"><button class="btn" onclick="aShowUnfinished()">Save and continue later</button><button class="btn btn-primary" onclick="aSaveComplete()">Save and mark complete</button></div>
+          <div class="hint">You can save unfinished at any time. Critical fields (red dot) unlock the rest of your admission tasks.</div>
+        </div>
+      </div>
+      <!-- Documents column -->
+      <div class="docs-column">
+        <div class="card" style="padding:14px 16px">
+          <div style="font-weight:500;font-size:13px;margin-bottom:4px">Uploaded documents</div>
+          <div class="muted" style="margin-bottom:12px">Two ways to use these. Open to read yourself. Fill fields to auto-populate matching answers.</div>
+          <div class="doc-card"><div class="doc-name">Discharge_Summary_Blayney.pdf</div><div class="doc-meta">340 KB · today</div><div class="doc-actions"><button class="btn" onclick="toast('Opening Discharge_Summary_Blayney.pdf…')">Open</button><button class="btn btn-primary" onclick="aFillDoc('discharge')">Fill fields</button></div></div>
+          <div class="doc-card"><div class="doc-name">ACAT_Assessment_Bailey.pdf</div><div class="doc-meta">210 KB · today</div><div class="doc-actions"><button class="btn" onclick="toast('Opening ACAT_Assessment_Bailey.pdf…')">Open</button><button class="btn btn-primary" onclick="aFillDoc('acat')">Fill fields</button></div></div>
+          <div class="doc-card"><div class="doc-name">Medication_List.pdf</div><div class="doc-meta">85 KB · today</div><div class="doc-actions"><button class="btn" onclick="toast('Opening Medication_List.pdf…')">Open</button><button class="btn btn-primary" onclick="aFillDoc('meds')">Fill fields</button></div></div>
+          <div class="wf-note" style="margin-top:14px;font-size:12px"><span class="ic">◆</span><div><b>OCR is a Phase 2 AI feature.</b> In production this reads documents and suggests prefills — same pattern as family email. Here it's mocked to show the flow.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div>
+
+<!-- Unfinished modal -->
+<div class="modal-backdrop" id="a-modal">
+  <div class="modal">
+    <div class="modal-title">Saving as unfinished</div>
+    <div class="modal-sub">That's fine — you can come back to this. Here's what's still open:</div>
+    <div class="modal-section modal-critical"><div class="modal-section-title">● Critical still open</div><ul class="modal-section-list"><li>Medicare number, IHI, care recipient ID</li><li>Diagnoses, allergies, current medications</li></ul><div class="modal-section-note">Must be filled before FRAT, medication review, or ADL assessment can run. Your task queue stays locked until all critical fields are filled.</div></div>
+    <div class="modal-section modal-important"><div class="modal-section-title">● Important still open</div><ul class="modal-section-list"><li>Observation parameters (awaiting GP), usual bowel pattern</li></ul><div class="modal-section-note">Feed downstream — you can come back to them.</div></div>
+    <div class="modal-section modal-personal"><div class="modal-section-title">● Personal still open</div><ul class="modal-section-list"><li>Food preferences, routine, what calms him</li></ul><div class="modal-section-note">Not urgent — often needs family conversation.</div></div>
+    <div class="modal-actions"><button class="btn" onclick="aCloseModal()">Cancel</button><button class="btn btn-danger" onclick="aSaveUnfinished()">Save and continue</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Message</div>
+
+<script>
+/* ============ SHARED NAV ============ */
+let currentSection = 'Z';
+const defaultScreen = { Z:'Z-staff', A:'A-list' };
+const currentScreen = { Z:'Z-staff', A:'A-list' };
+
+function goSection(sec) {
+  currentSection = sec;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('section-'+sec).classList.add('active');
+  document.querySelectorAll('.section-tab').forEach(t=>t.classList.toggle('active', t.dataset.section===sec));
+  document.querySelectorAll('.screen-nav').forEach(n=>n.classList.add('hidden'));
+  document.getElementById('nav-'+sec).classList.remove('hidden');
+  goScreen(sec, currentScreen[sec] || defaultScreen[sec]);
+}
+function goScreen(sec, screen) {
+  currentScreen[sec] = screen;
+  document.querySelectorAll('#section-'+sec+' .screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  document.querySelectorAll('#nav-'+sec+' .screen-btn').forEach(b=>b.classList.toggle('active', b.dataset.screen===screen));
+  const whoMap = { 'Z-staff':'Admin','Z-generate':'Admin','Z-approve':'CNM (Helen Cross)','Z-published':'Admin','Z-ain':'AIN (Priya Sharma)','Z-rn':'RN (Sarah Nguyen)','Z-notice':'Admin','A-list':'RN','A-add':'RN','A-arrived':'RN','A-dashboard':'RN','A-background':'RN (Nurse Chen)' };
+  const w = document.getElementById('whoami-'+sec); if (w) w.textContent = 'viewing as: ' + (whoMap[screen]||'—');
+  window.scrollTo(0,0);
+  if (screen==='Z-staff') zRenderStaff();
+  if (screen==='Z-approve') zRenderRoster('z-approve-tbody');
+  if (screen==='Z-published') zRenderRoster('z-published-tbody');
+  if (screen==='Z-ain') zRenderAin();
+  if (screen==='Z-rn') zRenderRn();
+  if (screen==='A-list') aRenderList();
+  if (screen==='A-dashboard') aRenderDashboard();
+  if (screen==='A-background') aUpdateProgress();
+}
+
+/* single-select chips (generic) */
+document.addEventListener('click', e=>{
+  if (e.target.classList.contains('chip')) {
+    const group = e.target.closest('.chips');
+    if (group && group.hasAttribute('data-single')) {
+      const was = e.target.classList.contains('on');
+      group.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+      if (!was) e.target.classList.add('on');
+    } else {
+      e.target.classList.toggle('on');
+    }
+    aUpdateProgress();
+  }
+});
+
+/* ============ SECTION Z ============ */
+const staff = [
+  {id:'s1',name:'Sarah Nguyen',role:'RN',active:true},{id:'s2',name:'James Patel',role:'RN',active:true},{id:'s3',name:'Mei Lin',role:'RN',active:true},
+  {id:'s4',name:'Priya Sharma',role:'AIN',active:true},{id:'s5',name:'Tomas Silva',role:'AIN',active:true},{id:'s6',name:'Grace Adeyemi',role:'AIN',active:true},
+  {id:'s7',name:'Daniel Kim',role:'AIN',active:true},{id:'s8',name:'Fatima Hassan',role:'AIN',active:true},{id:'s9',name:"Liam O'Brien",role:'AIN',active:true},
+  {id:'s10',name:'Rosa Martinez',role:'AIN',active:true},{id:'s11',name:'Chen Wei',role:'AIN',active:true},{id:'s12',name:'Amara Okafor',role:'AIN',active:true},
+  {id:'s13',name:'Helen Cross',role:'CNM',active:true},{id:'s14',name:'Mark Davies',role:'Admin',active:true},
+];
+const wings = [{id:'A',name:'Wing A',rooms:[50,51,52,53,54,55,56,57,58,59]},{id:'B',name:'Wing B',rooms:[60,61,62,63,64,65,66,67,68,69]},{id:'C',name:'Wing C',rooms:[70,71,72,73,74,75,76,77,78,79]}];
+const fn=['Mary','John','Ivy','George','Ruth','Albert','Joan','Frank','Edith','Bill','Dorothy','Stan','Nancy','Ron','Beryl','Ken','Val','Doug','Joyce','Alf','Peg','Wal','Iris','Cyril','Gwen','Les','Marj','Ted','Nel','Sid'];
+const ln=['Smith','Jones','Brown','Wilson','Taylor','Clark','White','Hall','Green','King'];
+let residentsByWing={};
+wings.forEach((w,wi)=>{ residentsByWing[w.id]=w.rooms.map((room,i)=>({name:fn[wi*10+i]+' '+ln[i],room,tasks:(i%3===0)?['ADL chart','Repositioning','Welfare check']:(i%3===1)?['Welfare check','Bowel chart']:['ADL chart','Pain chart','Welfare check']})); });
+const allocation={
+  A:{AM:{rn:'Sarah Nguyen',ains:['Priya Sharma','Tomas Silva','Grace Adeyemi']},PM:{rn:'James Patel',ains:['Daniel Kim','Fatima Hassan',"Liam O'Brien"]},Nocte:{rn:'Mei Lin',ains:['Rosa Martinez','Chen Wei','Amara Okafor']}},
+  B:{AM:{rn:'James Patel',ains:['Daniel Kim','Fatima Hassan',"Liam O'Brien"]},PM:{rn:'Mei Lin',ains:['Rosa Martinez','Chen Wei','Amara Okafor']},Nocte:{rn:'Sarah Nguyen',ains:['Priya Sharma','Tomas Silva','Grace Adeyemi']}},
+  C:{AM:{rn:'Mei Lin',ains:['Rosa Martinez','Chen Wei','Amara Okafor']},PM:{rn:'Sarah Nguyen',ains:['Priya Sharma','Tomas Silva','Grace Adeyemi']},Nocte:{rn:'James Patel',ains:['Daniel Kim','Fatima Hassan',"Liam O'Brien"]}},
+};
+function roleClass(r){return 'pill-'+r.toLowerCase();}
+function zRenderStaff(){
+  document.getElementById('z-staff-tbody').innerHTML = staff.map(s=>`<tr><td style="font-weight:500">${s.name}</td><td><span class="pill ${roleClass(s.role)}">${s.role}</span></td><td>Illura</td><td style="text-align:right"><button class="toggle ${s.active?'on':''}" onclick="zToggle('${s.id}')"></button></td></tr>`).join('');
+  const ac=staff.filter(s=>s.active&&['RN','AIN'].includes(s.role)).length;
+  document.getElementById('z-stat-active').textContent=ac;
+  document.getElementById('z-gen-ains').textContent=staff.filter(s=>s.active&&s.role==='AIN').length;
+  document.getElementById('z-gen-rns').textContent=staff.filter(s=>s.active&&s.role==='RN').length;
+}
+function zToggle(id){const s=staff.find(x=>x.id===id);s.active=!s.active;zRenderStaff();toast(s.name+(s.active?' set active — back in the pool':' set inactive — excluded from next allocation'));}
+function zRunGenerate(){document.getElementById('z-gen-action').style.display='none';document.getElementById('z-gen-progress').style.display='block';setTimeout(()=>{document.getElementById('z-gen-progress').style.display='none';document.getElementById('z-gen-done').style.display='block';},1400);}
+function zRenderRoster(id){document.getElementById(id).innerHTML=wings.map(w=>{const a=allocation[w.id];const cell=s=>`<td><div class="roster-cell"><div class="rn-name">${a[s].rn} · RN</div>${a[s].ains.map(n=>`<div class="ain-name">${n}</div>`).join('')}</div></td>`;return `<tr><td class="wing-label">${w.name}<br><span class="muted">rooms ${w.rooms[0]}–${w.rooms[9]}</span></td>${cell('AM')}${cell('PM')}${cell('Nocte')}</tr>`;}).join('');}
+function zApprove(){toast('Roster approved. Published to noticeboard and emailed to staff.');goScreen('Z','Z-published');}
+function zFindWing(name,role){for(const w of wings){for(const s of['AM','PM','Nocte']){const a=allocation[w.id][s];if(role==='AIN'&&a.ains.includes(name))return{wing:w,shift:s};if(role==='RN'&&a.rn===name)return{wing:w,shift:s};}}return null;}
+function zFillPickers(){document.getElementById('z-ain-picker').innerHTML=staff.filter(s=>s.role==='AIN').map(s=>`<option>${s.name}</option>`).join('');document.getElementById('z-rn-picker').innerHTML=staff.filter(s=>s.role==='RN').map(s=>`<option>${s.name}</option>`).join('');}
+/* avatar generator — simple SVG portrait, deterministic by name */
+function avatarSVG(name, size){
+  let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))&0xffffff;
+  const skin=['#F5D6BA','#E8B98E','#D89B6E','#C68642','#8D5524'][h%5];
+  const hair=['#2C2C2C','#5A3825','#8B6914','#B0B0B0','#E8E8E8'][(h>>3)%5];
+  const bg=['#CCFBF1','#DBEAFE','#FCE7F3','#FEF3C7','#E0E7FF'][(h>>6)%5];
+  const isF = name.split(' ')[0].match(/[aeiy]$/i);
+  return `<svg viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg"><rect width="56" height="56" fill="${bg}"/><circle cx="28" cy="22" r="12" fill="${skin}"/>${isF?`<path d="M14 22 Q14 6 28 6 Q42 6 42 22 Q42 14 28 14 Q14 14 14 22Z" fill="${hair}"/>`:`<path d="M16 20 Q16 8 28 8 Q40 8 40 20 L40 16 Q28 12 16 16Z" fill="${hair}"/>`}<path d="M10 56 Q10 40 28 40 Q46 40 46 56Z" fill="${skin==='#F5D6BA'?'#7C9EB2':'#6B8E9E'}"/><circle cx="23" cy="22" r="1.6" fill="#3a3a3a"/><circle cx="33" cy="22" r="1.6" fill="#3a3a3a"/><path d="M24 28 Q28 31 32 28" stroke="#a5674f" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+}
+function qrSVG(){
+  // simple decorative QR-like grid
+  let cells=''; const p=[[0,0,1],[1,0,1],[2,0,1],[4,0,1],[5,0,1],[0,1,1],[2,1,1],[5,1,1],[0,2,1],[1,2,1],[2,2,1],[3,2,1],[5,2,1],[1,3,1],[3,3,1],[4,3,1],[0,4,1],[2,4,1],[3,4,1],[5,4,1],[1,5,1],[2,5,1],[4,5,1],[5,5,1]];
+  p.forEach(([x,y])=>{cells+=`<rect x="${x*6+2}" y="${y*6+2}" width="6" height="6" fill="#155E75"/>`;});
+  return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="4" fill="#fff"/>${cells}</svg>`;
+}
+
+/* resident-to-carer allocation (AI suggested, human approved) — split 10 residents across 3 AINs */
+function carersForWing(wingId){ const a=allocation[wingId][ (currentScreen.Z==='Z-ain'||true) ? (zFindShiftForWing(wingId)) : 'AM']; return a?a.ains:[]; }
+function zFindShiftForWing(wingId){ return 'AM'; }
+function residentCarerMap(wingId, ains){ const res=residentsByWing[wingId]; const map={}; res.forEach((r,i)=>{ map[r.room]=ains[i%ains.length]; }); return map; }
+
+function zRenderAin(){
+  const name=document.getElementById('z-ain-picker').value||'Priya Sharma';
+  document.getElementById('z-ain-title').textContent='AIN view — '+name;
+  const f=zFindWing(name,'AIN');
+  const ctx=document.getElementById('z-ain-context');const wrap=document.getElementById('z-ain-wing');
+  if(!f){ctx.textContent='Not allocated this shift.';wrap.innerHTML='';return;}
+  const ains=allocation[f.wing.id][f.shift].ains;
+  const map=residentCarerMap(f.wing.id, ains);
+  const res=residentsByWing[f.wing.id];
+  const mine=res.filter(r=>map[r.room]===name);
+  const others=res.filter(r=>map[r.room]!==name);
+  ctx.innerHTML=`Allocated to <b>${f.wing.name}</b> · <b>${f.shift}</b> shift — you have <b>${mine.length} residents</b> of your own, and can see the whole wing for cover.`;
+  const row=(r,primary)=>`<div class="resident-row" style="cursor:pointer" onclick="zOpenResident('${f.wing.id}','${r.room}')">
+      <div class="rd-avatar" style="width:30px;height:30px;border-width:1px">${avatarSVG(r.name,30)}</div>
+      <span class="resident-name">${r.name}${r.room==='56'||r.name==='David Bailey'?' ':''}</span>
+      <span class="resident-room">Room ${r.room}</span>
+      ${primary?`<span class="task-count">${r.tasks.length} tasks →</span>`:`<span class="muted" style="font-size:11px">${map[r.room]}</span>`}
+    </div>`;
+  wrap.innerHTML=`
+    <div class="wing-block">
+      <div class="wing-title"><span class="pill pill-ain">AIN</span> My residents — ${f.wing.name}</div>
+      <div class="wing-staff">Your primary responsibility this shift · tap to open the timed task list</div>
+      ${mine.map(r=>row(r,true)).join('')}
+    </div>
+    <div class="wing-block" style="background:var(--bg)">
+      <div class="wing-title" style="color:var(--text-2)">Rest of the wing — for awareness &amp; cover</div>
+      <div class="wing-staff">You can see everyone on ${f.wing.name}. Name on the right = whose primary resident they are. Tap to view/help.</div>
+      ${others.map(r=>row(r,false)).join('')}
+    </div>
+    <div class="wf-note"><span class="ic">◆</span><div><b>My residents + whole wing.</b> Residents are split across the 3 carers (AI-suggested, human-approved). Each carer has their own primary group — but can see and cover the entire wing, because care is a team effort.</div></div>`;
+}
+/* make David appear in Wing A as a real named resident at room 56 */
+(function seedDavid(){ const wa=residentsByWing['A']; const idx=wa.findIndex(r=>r.room===56); if(idx>=0){ wa[idx].name='David Bailey'; } })();
+
+/* ===== RESIDENT DETAIL (rich, for David; pattern for all) ===== */
+let rdCurrent = { wing:'A', room:56, shift:'AM', ticks:{}, welfare:{}, flag:'', flagSent:false, published:false };
+const davidTasks = {
+  AM: [
+    {t:'06:45',id:'oob',title:'Transfer out of bed',instr:'Standing lifter, two-person assist. Check brakes before transfer.',src:'Mobility Assessment',cls:'mobility'},
+    {t:'07:00',id:'toilet1',title:'Toileting',instr:'Full assist to toilet. Continence aid: change if required, log on chart.',src:'ADL + Continence',cls:'continence'},
+    {t:'07:15',id:'welfare1',title:'Welfare check',instr:'Confirm comfortable, safe, call bell in reach.',src:'Welfare routine',cls:'welfare',qr:true},
+    {t:'08:00',id:'breakfast',title:'Breakfast',instr:'Minced & moist diet. Thickened fluids level 2. Full assist with feeding. Sit upright.',src:'Diet cluster',cls:'diet'},
+    {t:'08:45',id:'repo1',title:'Repositioning',instr:'2-hourly. Record side turned to.',src:'Repositioning chart',cls:'repo',detail:['Left','Right','Back']},
+    {t:'10:30',id:'morningtea',title:'Morning tea',instr:'Thickened tea, level 2. Offer biscuit soaked/soft.',src:'Diet cluster',cls:'diet'},
+    {t:'10:45',id:'welfare2',title:'Welfare check',instr:'Confirm comfortable and safe.',src:'Welfare routine',cls:'welfare',qr:true},
+    {t:'11:00',id:'mobilise',title:'Mobilise to courtyard',instr:'4-wheel walker, supervision. Tolerates ~50m. Watch for fatigue (falls risk).',src:'Mobility Assessment',cls:'mobility'},
+    {t:'12:00',id:'lunch',title:'Lunch',instr:'Minced & moist. Thickened fluids L2. Full assist. Sit upright 30 min after.',src:'Diet cluster',cls:'diet'},
+    {t:'12:45',id:'repo2',title:'Repositioning',instr:'2-hourly. Record side turned to.',src:'Repositioning chart',cls:'repo',detail:['Left','Right','Back']},
+    {t:'13:00',id:'toilet2',title:'Toileting',instr:'Full assist. Log on continence chart.',src:'ADL + Continence',cls:'continence'},
+    {t:'14:00',id:'welfare3',title:'Welfare check',instr:'End-of-shift check before handover.',src:'Welfare routine',cls:'welfare',qr:true},
+  ],
+  PM: [
+    {t:'14:30',id:'pm-welfare1',title:'Welfare check',instr:'Start-of-shift check.',src:'Welfare routine',cls:'welfare',qr:true},
+    {t:'14:30',id:'afttea',title:'Afternoon tea',instr:'Thickened tea, level 2.',src:'Diet cluster',cls:'diet'},
+    {t:'14:45',id:'pm-repo1',title:'Repositioning',instr:'2-hourly. Record side.',src:'Repositioning chart',cls:'repo',detail:['Left','Right','Back']},
+    {t:'17:00',id:'dinner',title:'Dinner',instr:'Minced & moist. Thickened fluids L2. Full assist. Sit upright.',src:'Diet cluster',cls:'diet'},
+    {t:'18:30',id:'supper',title:'Supper',instr:'Soft/thickened supper as tolerated.',src:'Diet cluster',cls:'diet'},
+    {t:'19:00',id:'pm-toilet',title:'Toileting + change',instr:'Full assist. Prepare for evening.',src:'ADL + Continence',cls:'continence'},
+    {t:'20:00',id:'bed',title:'Assist to bed',instr:'Standing lifter, two-person. Position for pressure care.',src:'Mobility Assessment',cls:'mobility'},
+    {t:'21:00',id:'pm-welfare2',title:'Welfare check',instr:'Settled for night.',src:'Welfare routine',cls:'welfare',qr:true},
+  ],
+  Nocte: [
+    {t:'22:30',id:'n-welfare1',title:'Welfare check',instr:'Sleeping, safe, call bell in reach.',src:'Welfare routine',cls:'welfare',qr:true},
+    {t:'00:30',id:'n-repo1',title:'Repositioning',instr:'Night turn. Record side, minimise disturbance.',src:'Repositioning chart',cls:'repo',detail:['Left','Right','Back']},
+    {t:'02:30',id:'n-welfare2',title:'Welfare check',instr:'Sleeping, safe.',src:'Welfare routine',cls:'welfare',qr:true},
+    {t:'04:30',id:'n-repo2',title:'Repositioning',instr:'Night turn. Record side.',src:'Repositioning chart',cls:'repo',detail:['Left','Right','Back']},
+    {t:'06:00',id:'n-welfare3',title:'Welfare check',instr:'Pre-handover check.',src:'Welfare routine',cls:'welfare',qr:true},
+  ]
+};
+function zOpenResident(wing,room){
+  rdCurrent={wing,room:parseInt(room),shift:'AM',ticks:{},welfare:{},flag:'',flagSent:false,published:false};
+  const r=residentsByWing[wing].find(x=>x.room===parseInt(room));
+  const fh=document.getElementById('rd-flag-host'); if(fh) fh.remove();
+  document.getElementById('rd-avatar').innerHTML=avatarSVG(r.name,56);
+  document.getElementById('rd-name').textContent=r.name;
+  document.getElementById('rd-meta').textContent=`Room ${r.room} · Wing ${wing} · allocated to you this shift`;
+  goScreen('Z','Z-resident');
+  rdSetShift('AM');
+}
+function rdSetShift(shift){
+  rdCurrent.shift=shift;
+  document.querySelectorAll('#rd-shift-tabs .shift-tab').forEach(b=>b.classList.toggle('on', b.textContent.startsWith(shift)));
+  rdRenderTimeline();
+}
+/* equipment/positioning expected per David's assessments — the welfare check verifies these */
+const davidEquip = [
+  {name:'Using 4-wheel walker when mobilising', src:'Mobility Assessment'},
+  {name:'Seated in prescribed pressure-relief chair (if in dining/lounge)', src:'Seating Assessment'},
+  {name:'Call bell within reach', src:'Bed Safety'},
+  {name:'Bed rails up when in bed', src:'Bed Safety'},
+  {name:'Pressure mattress in place', src:'Braden / Skin'},
+];
+const locations = ['Own room','Dining room','Lounge','Courtyard','Corridor','Bathroom'];
+
+function rdRenderTimeline(){
+  const r=residentsByWing[rdCurrent.wing].find(x=>x.room===rdCurrent.room);
+  const isDavid = r && r.name==='David Bailey';
+  const tl=document.getElementById('rd-timeline');
+  if(!isDavid){
+    tl.innerHTML='<div class="wf-note"><span class="ic">◆</span><div>Rich timed task list is built for <b>David Bailey</b> (Room 56) as the first example. Once you\u2019re happy with it, the same pattern replicates to every resident \u2014 their tasks generated from <em>their</em> active assessments and charts.</div></div>';
+    document.getElementById('rd-publish-bar').style.display='none';
+    document.getElementById('rd-note').innerHTML='<span class="note-empty">Open David (Room 56) to see the full ticking\u2192note flow.</span>';
+    document.getElementById('rd-rn-alerts').innerHTML='';
+    renderFlagInput(r);
+    return;
+  }
+  const tasks=davidTasks[rdCurrent.shift]||[];
+  tl.innerHTML=tasks.map(task=>{
+    const done=rdCurrent.ticks[task.id];
+    const isWelfare = task.cls==='welfare';
+    let welfareFlow='';
+    if(isWelfare){
+      const wc = rdCurrent.welfare[task.id] || {};
+      welfareFlow = `<div class="wc-panel">
+        <div class="wc-q">Where is ${r.name.split(' ')[0]}?</div>
+        <div class="wc-loc">${locations.map(l=>`<button class="chip ${wc.loc===l?'on':''}" onclick="rdWelfareLoc('${task.id}','${l}')">${l}</button>`).join('')}</div>
+        ${wc.loc==='Own room' ? `<div class="tl-qr">${qrSVG()}<div class="tl-qr-text">${wc.qr?('\u2713 QR scanned at door \u2014 '+wc.time):'In room \u2014 scan the door QR to verify presence'}</div>${wc.qr?'':`<button class="btn btn-sm" style="margin-left:auto" onclick="rdWelfareScan('${task.id}')">Scan QR</button>`}</div>` : (wc.loc?`<div class="muted" style="font-size:11px;margin-bottom:6px">Not in room \u2014 QR can\u2019t be scanned. Location recorded instead: <b>${wc.loc}</b></div>`:'')}
+        ${wc.loc ? `<div class="equip-check">
+          <div class="wc-q">Equipment &amp; positioning check (from assessments)</div>
+          ${davidEquip.map((e,i)=>{const st=(wc.equip&&wc.equip[i]);return `<div class="equip-item"><div class="eq-name">${e.name}<div class="eq-src">from ${e.src}</div></div><div class="eq-btns"><button class="eq-btn yes ${st==='yes'?'on':''}" onclick="rdEquip('${task.id}',${i},'yes')">Yes</button><button class="eq-btn no ${st==='no'?'on':''}" onclick="rdEquip('${task.id}',${i},'no')">No</button></div></div>`;}).join('')}
+        </div>` : ''}
+      </div>`;
+    }
+    return `<div class="tl-task ${done?'done':''}" id="tl-${task.id}">
+      <div class="tl-time">${done&&done.time?done.time:task.t}</div>
+      <div class="tl-body">
+        <div class="tl-title">${task.title}</div>
+        <div class="tl-instruction">${task.instr}</div>
+        <span class="tl-source ${task.cls}">from ${task.src}</span>
+        ${task.detail?`<div class="tl-detail">${task.detail.map(d=>`<button class="chip ${done&&done.detail===d?'on':''}" onclick="rdSetDetail('${task.id}','${d}')">${d}</button>`).join('')}</div>`:''}
+        ${welfareFlow}
+      </div>
+      <div class="tl-check"><div class="tl-checkbox ${done?'on':''}" onclick="rdTick('${task.id}')">\u2713</div></div>
+    </div>`;
+  }).join('');
+  renderRnAlerts();
+  renderFlagInput(r);
+  rdRenderNote();
+}
+
+function rdSetDetail(id,d){ if(!rdCurrent.ticks[id]) rdCurrent.ticks[id]={time:liveTime()}; rdCurrent.ticks[id].detail=d; rdRenderTimeline(); }
+function liveTime(){ return new Date().toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:false}); }
+
+function rdWelfareLoc(id,loc){ if(!rdCurrent.welfare[id]) rdCurrent.welfare[id]={}; rdCurrent.welfare[id].loc=loc; if(loc!=='Own room') rdCurrent.welfare[id].qr=false; rdRenderTimeline(); }
+function rdWelfareScan(id){ if(!rdCurrent.welfare[id]) rdCurrent.welfare[id]={}; rdCurrent.welfare[id].qr=true; rdCurrent.welfare[id].time=liveTime(); toast('QR scanned at door \u2014 presence verified & timestamped'); rdRenderTimeline(); }
+function rdEquip(id,i,val){ if(!rdCurrent.welfare[id]) rdCurrent.welfare[id]={}; if(!rdCurrent.welfare[id].equip) rdCurrent.welfare[id].equip={}; rdCurrent.welfare[id].equip[i]=val; if(val==='no'){ toast('Flagged \u2014 escalating to RN: '+davidEquip[i].name.replace(/ \(.*/,'')); } rdRenderTimeline(); }
+
+function renderRnAlerts(){
+  const alerts=[];
+  Object.keys(rdCurrent.welfare).forEach(tid=>{
+    const wc=rdCurrent.welfare[tid]; if(!wc.equip) return;
+    Object.keys(wc.equip).forEach(i=>{ if(wc.equip[i]==='no'){ alerts.push(davidEquip[i]); } });
+  });
+  const el=document.getElementById('rd-rn-alerts');
+  if(alerts.length===0){ el.innerHTML=''; return; }
+  const uniq=[...new Map(alerts.map(a=>[a.name,a])).values()];
+  el.innerHTML=`<div class="rn-alert"><span class="ic">\u26A0</span><div><b>Escalated to RN (${uniq.length}):</b> resident not using a prescribed item.<br>${uniq.map(a=>'\u2022 '+a.name+' \u2014 <span style="opacity:.8">'+a.src+'</span>').join('<br>')}<br><span style="opacity:.85">The carer flags it; the RN assesses and writes it up (carers don\u2019t author clinical notes).</span></div></div>`;
+}
+
+function renderFlagInput(r){
+  // carer's "flag something to RN" input — NOT part of the tick-note; goes to RN
+  let host=document.getElementById('rd-flag-host');
+  if(!host){ host=document.createElement('div'); host.id='rd-flag-host'; document.getElementById('rd-timeline').parentElement.querySelector('.rd-note-col').appendChild(host); }
+  const flag=rdCurrent.flag||'';
+  host.innerHTML=`<div class="note-panel" style="margin-top:12px">
+    <h3>Flag something to the RN</h3>
+    <div class="muted">Anything unusual or worrying. This does NOT go in your tick-note \u2014 it goes to the RN, who decides whether to include it and writes it up.</div>
+    <textarea class="input" style="margin-top:8px" id="rd-flag-input" placeholder="e.g. Seemed more confused this afternoon. Daughter said he didn\u2019t sleep well." oninput="rdCurrent.flag=this.value">${flag}</textarea>
+    <button class="btn btn-sm" style="margin-top:8px" onclick="rdSendFlag()">Send flag to RN</button>
+    ${rdCurrent.flagSent?'<span class="published-badge" style="margin-left:8px">sent to RN</span>':''}
+  </div>`;
+}
+function rdSendFlag(){ if(!(rdCurrent.flag||'').trim()){ toast('Nothing to flag yet.'); return; } rdCurrent.flagSent=true; toast('Flag sent to RN \u2014 she\u2019ll decide whether to include it in the notes.'); renderFlagInput(); }
+
+function rdTick(id){
+  const task=davidTasks[rdCurrent.shift].find(x=>x.id===id);
+  if(rdCurrent.ticks[id]){ delete rdCurrent.ticks[id]; }
+  else {
+    rdCurrent.ticks[id]={time: liveTime(), detail: task.detail?task.detail[0]:null};
+    if(task.cls==='welfare'){ toast('Welfare check ticked \u2014 timestamped '+rdCurrent.ticks[id].time); }
+  }
+  rdRenderTimeline();
+}
+
+function rdRenderNote(){
+  const tasks=davidTasks[rdCurrent.shift]||[];
+  const r=residentsByWing[rdCurrent.wing].find(x=>x.room===rdCurrent.room);
+  const first=r.name.split(' ')[0];
+  const done=tasks.filter(t=>rdCurrent.ticks[t.id]).sort((a,b)=>(rdCurrent.ticks[a.id].time||'').localeCompare(rdCurrent.ticks[b.id].time||''));
+  const noteEl=document.getElementById('rd-note');
+  const bar=document.getElementById('rd-publish-bar');
+  if(done.length===0){ noteEl.innerHTML='<span class="note-empty">Tick tasks and watch the note write itself\u2026</span>'; document.getElementById('rd-note-meta').textContent=''; bar.style.display='none'; return; }
+  const lines=done.map(t=>{
+    const tick=rdCurrent.ticks[t.id]; const ts=tick.time||t.t;
+    switch(t.id){
+      case 'oob': case 'bed': return `${ts} \u2014 Transferred ${t.id==='bed'?'to bed':'out of bed'} using standing lifter, two-person assist.`;
+      case 'breakfast': return `${ts} \u2014 Assisted with breakfast; minced & moist diet, thickened fluids. Tolerated well.`;
+      case 'lunch': return `${ts} \u2014 Assisted with lunch; minced & moist, full assist. Ate most of meal.`;
+      case 'dinner': return `${ts} \u2014 Assisted with dinner; minced & moist, thickened fluids. Tolerated well.`;
+      case 'morningtea': case 'afttea': case 'supper': return `${ts} \u2014 ${t.title} offered and taken, thickened as prescribed.`;
+      case 'mobilise': return `${ts} \u2014 Mobilised to courtyard with 4-wheel walker, supervision. Tolerated ~50m, no distress.`;
+      case 'toilet1': case 'toilet2': case 'pm-toilet': return `${ts} \u2014 Assisted to toilet, full assist. Continence care attended, charted.`;
+      default:
+        if(t.cls==='repo') return `${ts} \u2014 Repositioned to ${tick.detail||'side'}. Skin observed, intact.`;
+        if(t.cls==='welfare'){ const wc=rdCurrent.welfare[t.id]||{}; const loc=wc.loc||'own room'; const via=wc.qr?'QR verified at door':'location recorded'; return `${ts} \u2014 Welfare check completed (${via}), resident in ${loc.toLowerCase()}. Comfortable and safe.`; }
+        return `${ts} \u2014 ${t.title} completed.`;
+    }
+  });
+  noteEl.innerHTML=lines.map(l=>`<div class="note-line">${l}</div>`).join('');
+  const badge=document.getElementById('rd-note-badge');
+  if(rdCurrent.published){ badge.className='published-badge'; badge.textContent='published'; document.getElementById('rd-note-panel').classList.add('note-published'); }
+  else { badge.className='draft-badge'; badge.textContent='draft'; document.getElementById('rd-note-panel').classList.remove('note-published'); }
+  document.getElementById('rd-note-meta').textContent=`${done.length} of ${tasks.length} tasks \u00B7 ticks timestamped live \u00B7 ${first} \u00B7 ${rdCurrent.shift} shift`;
+  bar.style.display=rdCurrent.published?'none':'flex';
+}
+function rdPublish(){ rdCurrent.published=true; toast('Shift note published. Ticks were timestamped live; the note is now final for this shift.'); rdRenderNote(); }
+
+
+function zRenderRn(){const name=document.getElementById('z-rn-picker').value||'Sarah Nguyen';document.getElementById('z-rn-title').textContent='RN view — '+name;const f=zFindWing(name,'RN');const ctx=document.getElementById('z-rn-context');const wrap=document.getElementById('z-rn-wing');if(!f){ctx.textContent='Not covering a wing this shift.';wrap.innerHTML='';return;}ctx.innerHTML=`Covering <b>${f.wing.name}</b> · <b>${f.shift}</b> shift (Monday) — all residents, plus RN-level tasks.`;wrap.innerHTML=`<div class="wing-block"><div class="wing-title"><span class="pill pill-rn">RN</span> ${f.wing.name} — all residents</div><div class="wing-staff">Rooms ${f.wing.rooms[0]}–${f.wing.rooms[9]} · 10 residents · RN-level tasks route here</div>${residentsByWing[f.wing.id].map(r=>`<div class="resident-row"><span class="resident-name">${r.name}</span><span class="resident-room">Room ${r.room}</span><span class="task-count">${r.tasks.length} tasks</span></div>`).join('')}</div>`;}
+
+/* ============ SECTION A ============ */
+const aState = { residents:[{id:'r1',name:'Mary Chen',room:'12',status:'arrived'}], form:{fn:'',ln:'',room:'',method:{email:false,upload:false}}, bgStatus:'not-started', bgFilled:0, bgProgress:0 };
+const A_TOTAL_FIELDS = 14; // approx count used for progress
+function aFormInput(){aState.form.fn=document.getElementById('a-firstname').value;aState.form.ln=document.getElementById('a-lastname').value;aState.form.room=document.getElementById('a-room').value;aPreview();const hasName=aState.form.fn&&aState.form.ln;document.getElementById('a-save-profile').disabled=!hasName;document.getElementById('a-save-arrived').disabled=!(hasName&&aState.form.room);}
+function aPreview(){const fn=document.getElementById('a-firstname').value||'David';document.getElementById('a-pv-fn').textContent=fn;document.getElementById('a-pv-fn2').textContent=fn;document.getElementById('a-pv-email').textContent=document.getElementById('a-email').value||'sarah@example.com';document.getElementById('a-pv-rn').textContent=(document.getElementById('a-relname').value||'Sarah').split(' ')[0];}
+function aToggleIntake(t){aState.form.method[t]=!aState.form.method[t];document.getElementById('a-opt-'+t).classList.toggle('on',aState.form.method[t]);document.getElementById('a-opt-'+t+'-preview').classList.toggle('hidden',!aState.form.method[t]);}
+function aSave(status){const name=(aState.form.fn+' '+aState.form.ln).trim();const r={id:'r'+Date.now(),name,room:aState.form.room||'—',status};aState.residents.push(r);if(status==='arrived'){document.getElementById('a-arrived-name').textContent=name+' — admission started';document.getElementById('a-dash-name').textContent=name;document.getElementById('a-dash-room').textContent=r.room;goScreen('A','A-arrived');}else{aResetForm();goScreen('A','A-list');toast('Saved as profile only. Family email queued.');}}
+function aResetForm(){['a-firstname','a-lastname','a-room','a-relname','a-email','a-phone'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.querySelectorAll('#screen-A-add .chip.on').forEach(c=>c.classList.remove('on'));aState.form={fn:'',ln:'',room:'',method:{email:false,upload:false}};['email','upload'].forEach(t=>{document.getElementById('a-opt-'+t).classList.remove('on');document.getElementById('a-opt-'+t+'-preview').classList.add('hidden');});document.getElementById('a-save-profile').disabled=true;document.getElementById('a-save-arrived').disabled=true;}
+function aRenderList(){const wrap=document.getElementById('a-residents-list');const arrived=aState.residents.filter(r=>r.status==='arrived').length;const profile=aState.residents.filter(r=>r.status==='profile').length;document.getElementById('a-residents-count').textContent=`${arrived} admitted · ${profile} awaiting arrival`;wrap.innerHTML=aState.residents.length?aState.residents.map(r=>`<div class="list-row" onclick="aOpenResident('${r.id}')"><div><div class="list-row-name">${r.name}</div><div class="list-row-meta">Room ${r.room}</div></div><span class="pill ${r.status==='arrived'?'pill-arrived':'pill-profile'}" style="margin-left:auto">${r.status==='arrived'?'Arrived':'Profile only'}</span></div>`).join(''):'<div class="empty">No residents yet — tap Add resident to begin.</div>';}
+function aOpenResident(id){const r=aState.residents.find(x=>x.id===id);if(r&&r.status==='arrived'){document.getElementById('a-dash-name').textContent=r.name;document.getElementById('a-dash-room').textContent=r.room;goScreen('A','A-dashboard');}}
+const A_RN_TASKS=[
+  ['℞','Medications review','→ FRAT falls-risk gate · Fall pathway (anticoagulant rule) · Braden'],
+  ['◐','Baseline pain score','→ Pain Assessment · Pain chart baseline'],
+  ['◇','Skin check','→ Braden · Skin Integrity · Wound chart (if wound found)'],
+  ['◉','Sensation & UL — Section A','→ Sensory assessment · Pain modality safety gate'],
+  ['◈','Cognition + MMSE','→ Cognitive Summary · PainAD trigger · ADL · DoR capacity check'],
+  ['✉','Notify GP + parameter form','→ Observation Parameters (A.1.5) · alert engine · Deterioration pathway'],
+  ['℞','Notify pharmacy','→ medication supply · med chart']
+];
+/* The assessment cascade — each form, its unlock dependency, and what it reads.
+   step order = dependency order. All unlock once background is saved (prototype simplification). */
+const A_CASCADE=[
+  {id:'cognition',name:'Cognition',icon:'◈',reads:'Background diagnosis',feeds:'MMSE · PainAD trigger · ADL · DoR capacity'},
+  {id:'mmse',name:'MMSE (Hybrid Digital)',icon:'◈',reads:'Cognition',feeds:'Cognitive Summary · PainAD (if low)'},
+  {id:'sensation',name:'Sensation & Upper Limb',icon:'◉',reads:'Background',feeds:'Sensory pain modalities'},
+  {id:'pt',name:'Physiotherapy Assessment',icon:'⚕',reads:'Background · Cognition',feeds:'Mobility · Berg · DEMMI'},
+  {id:'mobility',name:'Mobility Assessment',icon:'⬤',reads:'PT · Background',feeds:'ADL · FRAT · transfer & walking tasks'},
+  {id:'adl',name:'ADL Assessment',icon:'▤',reads:'Mobility · Cognition · Background dx',feeds:'care tasks · Barthel'},
+  {id:'frat',name:'FRAT (Falls Risk)',icon:'▲',reads:'Meds · Mobility · Cognition',feeds:'Falls flag · High-risk label · Bed Safety'},
+  {id:'braden',name:'Braden Scale',icon:'◇',reads:'Mobility · Continence · Nutrition',feeds:'Skin Integrity · Repositioning chart'},
+  {id:'nutrition',name:'MNA / Dietary',icon:'✿',reads:'Weight/BMI · Background',feeds:'Diet cluster · meal tasks'},
+  {id:'ballarat',name:'Ballarat Bowel & Bladder',icon:'≈',reads:'7-day bowel chart · family baseline',feeds:'Continence care · Braden moisture',locked:'charts'},
+];
+const A_CASCADE_READS={
+  cognition:'Background Diagnosis', mmse:'Cognition score', sensation:'Background', pt:'Background · Cognition',
+  mobility:'Physiotherapy Assessment', adl:'Mobility · Cognition · Diagnosis', frat:'Medications · Mobility · Cognition',
+  braden:'Mobility · Continence · Nutrition', nutrition:'Weight & BMI', ballarat:'7-day bowel chart + family bowel baseline'
+};
+function aRenderCascade(unlocked){
+  const el=document.getElementById('a-cascade-list'); if(!el) return;
+  el.innerHTML=A_CASCADE.map(a=>{
+    const chartLocked = a.locked==='charts';
+    const open = unlocked && !chartLocked;
+    const reason = !unlocked ? 'Locked until background form is saved.'
+                 : chartLocked ? 'Waiting on 7-day bowel chart to complete.'
+                 : 'Ready — click to open';
+    return `<div class="task-row ${open?'':'locked'}" ${open?`style="cursor:pointer" onclick="aOpenAssessment('${a.id}','${a.name}')"`:''}>
+      <div class="task-icon-box">${a.icon}</div>
+      <div class="task-info">
+        <div class="task-name">${a.name}${open?' →':''}</div>
+        <div class="task-feeds">reads: ${a.reads} · feeds: ${a.feeds}</div>
+        <div class="task-lock-reason" style="${open?'color:var(--teal-deep)':''}">${reason}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function aOpenAssessment(id,name){
+  document.getElementById('a-ph-title').textContent=name+' Assessment';
+  document.getElementById('a-ph-reads').innerHTML = A_CASCADE_READS[id]
+    ? `<div class="prefill-panel"><div class="prefill-tag">prefills from</div><div class="prefill-value">${A_CASCADE_READS[id]}</div><div class="muted" style="font-size:11px">When built, these values arrive pre-filled "from [source] — confirm". The nurse confirms, never re-enters.</div></div>` : '';
+  goScreen('A','A-placeholder');
+}
+function aRenderDashboard(){
+  const card=document.getElementById('a-bg-card');card.classList.remove('unfinished','done');
+  const t=document.getElementById('a-bg-title'),s=document.getElementById('a-bg-sub'),lock=document.getElementById('a-tasks-lock');
+  if(aState.bgStatus==='not-started'){t.textContent="Start with David's background information";s.textContent="The starting point. Every assessment reads from this. Family has already filled some of it — you'll just need to confirm and complete the rest.";}
+  else if(aState.bgStatus==='in-progress'){t.textContent="David's background information — in progress";s.textContent="You've started. Save at any time and come back to finish.";}
+  else if(aState.bgStatus==='unfinished'){card.classList.add('unfinished');t.textContent="Saved as unfinished — critical fields outstanding";s.textContent="The task queue stays locked until all critical fields are filled.";}
+  else if(aState.bgStatus==='saved-core'){card.classList.add('done');t.textContent="Background saved — critical fields in";s.textContent="Task queue unlocked (critical fields complete). You can still return to finish the rest — the assessments read what's there and you confirm.";}
+  else if(aState.bgStatus==='done'){card.classList.add('done');t.textContent="Background information complete";s.textContent="Task queue unlocked. Every downstream assessment reads from these values.";}
+  document.getElementById('a-bg-bar').style.width=aState.bgProgress+'%';
+  document.getElementById('a-bg-pct').textContent=aState.bgProgress+'% complete';
+  document.getElementById('a-bg-label').textContent=aState.bgStatus==='not-started'?'14 answers from family · 26 waiting for you':`${aState.bgFilled} of 30 fields filled`;
+  const unlocked=(aState.bgStatus==='done'||aState.bgStatus==='saved-core');
+  lock.textContent=unlocked?'Unlocked':'Locked';lock.style.color=unlocked?'var(--green)':'var(--text-muted)';
+  document.getElementById('a-rn-tasks').innerHTML=A_RN_TASKS.map(([ic,name,feeds])=>`<div class="task-row ${unlocked?'':'locked'}" ${unlocked?`style="cursor:pointer" onclick="aOpenAssessment('task','${name.replace(/'/g,'')}')"`:''}><div class="task-icon-box">${ic}</div><div class="task-info"><div class="task-name">${name}${unlocked?' →':''}</div><div class="task-feeds">${feeds}</div><div class="task-lock-reason" style="${unlocked?'color:var(--teal-deep)':''}">${unlocked?'Ready to start':'Locked until background form is saved.'}</div></div></div>`).join('');
+  document.getElementById('a-cascade-lock').textContent=unlocked?'Unlocked':'Locked';
+  document.getElementById('a-cascade-lock').style.color=unlocked?'var(--green)':'var(--text-muted)';
+  aRenderCascade(unlocked);
+}
+function aUpdateProgress(){
+  const fields=document.querySelectorAll('#screen-A-background .bg-field');let filled=0;
+  fields.forEach(f=>{const inp=f.querySelector('input,textarea');const chip=f.querySelector('.chips .chip.on');if(f.classList.contains('accepted')||f.classList.contains('doc-accepted')||(inp&&inp.value.trim())||chip)filled++;});
+  aState.bgFilled=filled;aState.bgProgress=Math.round((filled/30)*100);
+  if(filled>0&&aState.bgStatus==='not-started')aState.bgStatus='in-progress';
+  document.getElementById('a-bgf-label').textContent=`${filled} of 30 fields`;
+  document.getElementById('a-bgf-bar').style.width=aState.bgProgress+'%';
+  // section counts
+  const secs=document.querySelectorAll('#screen-A-background .form-section');
+  const map={0:'a-sec1',1:'a-sec2',3:'a-sec4'};
+  secs.forEach((sec,idx)=>{if(map[idx]){let c=0;sec.querySelectorAll('.bg-field').forEach(f=>{const inp=f.querySelector('input,textarea');const chip=f.querySelector('.chips .chip.on');if(f.classList.contains('accepted')||f.classList.contains('doc-accepted')||(inp&&inp.value.trim())||chip)c++;});const el=document.getElementById(map[idx]);if(el)el.textContent=c;}});
+}
+function aAccept(field,val){const el=document.querySelector('#screen-A-background .bg-field[data-field="'+field+'"]');if(!el)return;const inp=el.querySelector('input,textarea');if(inp)inp.value=val;el.classList.add('accepted');const pf=document.getElementById('a-pf-'+field);if(pf)pf.style.display='none';aUpdateProgress();}
+function aReject(field){const pf=document.getElementById('a-pf-'+field);if(pf)pf.style.display='none';toast('Family suggestion rejected — logged.');}
+function aFillDoc(type){const data={discharge:[['urn','URN-4457821'],['diagnoses','Type 2 diabetes. Osteoarthritis, bilateral knees. Mild cognitive impairment. Recent right hip fracture.'],['medications','Metformin 500mg BD. Paracetamol 1g QID. Endone 5mg PRN. Warfarin 2mg daily.'],['allergies','Penicillin — rash.']],acat:[['crid','CRID-98332']],meds:[['medications','Metformin 500mg BD. Paracetamol 1g QID. Endone 5mg PRN. Warfarin 2mg daily.']]};const items=data[type]||[];let c=0;items.forEach(([field,val])=>{const el=document.querySelector('#screen-A-background .bg-field[data-field="'+field+'"]');if(!el)return;const inp=el.querySelector('input,textarea');if(inp)inp.value=val;el.classList.add('doc-accepted');c++;});aUpdateProgress();const names={discharge:'discharge summary',acat:'ACAT assessment',meds:'medication list'};toast(`OCR complete — ${c} field${c===1?'':'s'} filled from ${names[type]}`);}
+function aShowUnfinished(){document.getElementById('a-modal').classList.add('on');}
+function aCloseModal(){document.getElementById('a-modal').classList.remove('on');}
+function aCriticalFilled(){
+  // critical = red-dot fields: identifiers (4) + clinical baseline (3). Check they have values.
+  const crit=['urn','medicare','ihi','crid','diagnoses','allergies','medications'];
+  let filled=0;
+  crit.forEach(fld=>{const el=document.querySelector('#screen-A-background .bg-field[data-field="'+fld+'"]');if(!el)return;const inp=el.querySelector('input,textarea');if(el.classList.contains('accepted')||el.classList.contains('doc-accepted')||(inp&&inp.value.trim()))filled++;});
+  return filled>=crit.length;
+}
+function aSaveUnfinished(){
+  aCloseModal();
+  if(aCriticalFilled()){ aState.bgStatus='saved-core'; goScreen('A','A-dashboard'); toast('Saved. Critical fields complete — assessment cascade unlocked. Finish the rest anytime.'); }
+  else { aState.bgStatus='unfinished'; goScreen('A','A-dashboard'); toast('Saved as unfinished. Critical fields still needed — cascade stays locked. Logged to audit trail.'); }
+}
+function aSaveComplete(){aState.bgStatus='done';aState.bgProgress=100;goScreen('A','A-dashboard');toast('Background form complete. Task queue unlocked.');}
+
+/* ============ TOAST ============ */
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
+
+/* ============ INIT ============ */
+zFillPickers();
+goSection('Z');
+</script>
+</body>
+</html>
